@@ -1,5 +1,5 @@
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from threading import Lock
 
@@ -47,9 +47,11 @@ class RAGApplication:
         self._lock = Lock()
 
     def ingest_document(self, path: str | Path, *, space_id: str,
-                        document_id: str) -> IngestionResult:
+                        document_id: str, source_name: str | None = None) -> IngestionResult:
         _identifier(space_id, "space_id")
         _identifier(document_id, "document_id")
+        if source_name is not None:
+            _identifier(source_name, "source_name")
         if not isinstance(path, (str, Path)) or not str(path).strip():
             raise RAGOperationError("invalid_input", "Document path is required")
         path = Path(path)
@@ -60,6 +62,8 @@ class RAGApplication:
             document = parsers[path.suffix.lower()]().parse(path)
         except Exception:  # noqa: BLE001 - sanitize errors at the dependency boundary
             raise RAGOperationError("document_read_failed", "Could not read the document") from None
+        if source_name is not None:
+            document = replace(document, source_name=source_name)
         chunks = chunk_document(document)
         if not chunks:
             raise RAGOperationError("empty_document", "Document contains no extractable text")

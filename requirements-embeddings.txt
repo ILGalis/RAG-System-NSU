@@ -1,0 +1,4 @@
+# Optional local inference runtime. Install separately from offline CI dependencies.
+torch>=2.6,<3
+transformers>=4.51,<6
+sentence-transformers>=6.3,<7

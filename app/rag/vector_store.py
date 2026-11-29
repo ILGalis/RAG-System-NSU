@@ -19,6 +19,12 @@ def _identifier(value: str) -> str:
     return value
 
 
+def chunk_point_id(space_id: str, document_id: str, chunk_index: int) -> str:
+    return str(uuid5(NAMESPACE_URL, json.dumps(
+        [space_id, document_id, chunk_index], ensure_ascii=False,
+    )))
+
+
 def lexical_vector(text: str, *, query: bool = False) -> models.SparseVector:
     counts = Counter(re.findall(r"\w+", text.casefold()))
     weights: dict[int, float] = {}
@@ -41,6 +47,8 @@ class SearchHit:
 
 
 class VectorStore:
+
+    embedding_model = "Qwen/Qwen3-Embedding-4B"
 
     def __init__(self, client: QdrantClient, *, collection: str = "rag_chunks_v1",
                  dimension: int = 2560) -> None:
@@ -68,6 +76,17 @@ class VectorStore:
                 or "lexical" not in sparse
                 or sparse["lexical"].modifier != models.Modifier.IDF):
             raise ValueError("Incompatible collection schema; use a new collection and reindex")
+        self._check_embedding_model()
+
+    def _check_embedding_model(self) -> None:
+        incompatible = models.Filter(must_not=[models.FieldCondition(
+            key="embedding_model", match=models.MatchValue(value=self.embedding_model),
+        )])
+        if self.client.count(self.collection, count_filter=incompatible, exact=True).count:
+            raise ValueError(
+                "Collection contains legacy or incompatible embeddings; reindex "
+                "with Qwen/Qwen3-Embedding-4B before ingestion or search"
+            )
 
     def _vector(self, vector: Sequence[float]) -> list[float]:
         values = list(vector)
@@ -81,6 +100,7 @@ class VectorStore:
     def upsert(self, chunks: Sequence[EmbeddedChunk], *, space_id: str,
                document_id: str) -> list[str]:
         space_id, document_id = _identifier(space_id), _identifier(document_id)
+        self._check_embedding_model()
         points = []
         seen = set()
         for item in chunks:
@@ -92,13 +112,13 @@ class VectorStore:
             seen.add(chunk.chunk_index)
             if not chunk.text.strip():
                 raise ValueError("Chunk text must not be blank")
-            point_id = str(uuid5(NAMESPACE_URL, json.dumps(
-                [space_id, document_id, chunk.chunk_index], ensure_ascii=False)))
+            point_id = chunk_point_id(space_id, document_id, chunk.chunk_index)
             points.append(models.PointStruct(
                 id=point_id,
                 vector={"dense": self._vector(item.vector),
                         "lexical": lexical_vector(chunk.text)},
-                payload={"schema_version": 1, "space_id": space_id,
+                payload={"schema_version": 1, "embedding_model": self.embedding_model,
+                         "space_id": space_id,
                          "document_id": document_id, **asdict(chunk)},
             ))
         if points:
@@ -109,6 +129,7 @@ class VectorStore:
                query_text: str | None = None, candidate_limit: int = 50) -> list[SearchHit]:
         scope = models.Filter(must=[models.FieldCondition(
             key="space_id", match=models.MatchValue(value=_identifier(space_id)))])
+        self._check_embedding_model()
         dense = self._vector(vector)
         if type(limit) is not int or limit <= 0:
             raise ValueError("limit must be a positive integer")
@@ -141,6 +162,7 @@ class VectorStore:
             raise ValueError("limit must be a positive integer")
         if not isinstance(query_text, str) or not query_text.strip():
             raise ValueError("query_text must be a non-empty string")
+        self._check_embedding_model()
         vector = lexical_vector(query_text, query=True)
         if not vector.indices:
             return []
@@ -155,6 +177,10 @@ class VectorStore:
         hits = []
         for point in points:
             payload = point.payload
+            if str(point.id) != chunk_point_id(
+                payload["space_id"], payload["document_id"], payload["chunk_index"],
+            ):
+                raise ValueError("Stored point identity does not match its source metadata")
             hits.append(SearchHit(
                 point_id=str(point.id), score=point.score,
                 space_id=payload["space_id"], document_id=payload["document_id"],

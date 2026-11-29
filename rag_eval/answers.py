@@ -1,9 +1,8 @@
-"""Run the Week 7 answer evaluation and emit one JSON record per question."""
+"""Run source-grounded answer evaluation and emit one JSON record per question."""
 import argparse
 import hashlib
 import json
 from collections.abc import Iterator
-from dataclasses import asdict
 from pathlib import Path
 
 import httpx
@@ -11,7 +10,7 @@ from qdrant_client import QdrantClient
 
 from app.rag.answers import RAGService
 from app.rag.chunking import chunk_document
-from app.rag.embeddings import MLXEmbeddingBackend, embed_chunks
+from app.rag.embeddings import QwenEmbeddingBackend, embed_chunks
 from app.rag.llm import LLMError, OpenRouterProvider
 from app.rag.parsers.docx import DOCXParser
 from app.rag.retrieval import Retriever
@@ -34,7 +33,7 @@ def answer_rows(service: RAGService, cases: list[dict]) -> Iterator[dict]:
         except LLMError as error:
             row["error"] = str(error)
         else:
-            row["result"] = asdict(answer)
+            row["result"] = answer.to_dict()
             row["found_matches_expected"] = answer.found == case["answerable"]
         yield row
 
@@ -63,7 +62,7 @@ def main() -> None:
 
     with httpx.Client() as http:
         provider = OpenRouterProvider(http)
-        backend = MLXEmbeddingBackend()
+        backend = QwenEmbeddingBackend()
         client = QdrantClient(":memory:")
         try:
             store = VectorStore(client, dimension=backend.config.dimension)
@@ -75,6 +74,9 @@ def main() -> None:
             )
             service = RAGService(Retriever(backend, store), provider)
             for row in answer_rows(service, cases):
+                row["embedding_model"] = backend.config.model_name
+                row["generation_model"] = provider.model
+                row["source_sha256"] = source_hash
                 print(json.dumps(row, ensure_ascii=False), flush=True)
         finally:
             client.close()

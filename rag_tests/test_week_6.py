@@ -78,7 +78,8 @@ def test_scoped_question_through_openrouter(retriever, openrouter):
         assert body["response_format"] == {"type": "json_object"}
         context = json.loads(body["messages"][1]["content"])
         assert context == {
-            "question": "When is the exam?", "excerpts": {"S1": "The exam is on Tuesday."}
+            "question": "When is the exam?", "excerpts": {"S1": "The exam is on Tuesday."},
+            "quote_options": {"S1Q1": {"ref": "S1", "quote": "The exam is on Tuesday."}},
         }
         return completion({
             "found": True,

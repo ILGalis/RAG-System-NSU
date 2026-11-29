@@ -11,7 +11,7 @@ from time import perf_counter
 from qdrant_client import QdrantClient
 
 from app.rag.chunking import chunk_document
-from app.rag.embeddings import EmbeddingBackend, MLXEmbeddingBackend, embed_chunks
+from app.rag.embeddings import EmbeddingBackend, QwenEmbeddingBackend, embed_chunks
 from app.rag.parsers.docx import DOCXParser
 from app.rag.vector_store import SearchHit, VectorStore
 
@@ -152,7 +152,7 @@ def main() -> None:
     parser.add_argument("--k", type=int, default=5)
     parser.add_argument("--candidate-limit", type=int, default=50)
     args = parser.parse_args()
-    backend = MLXEmbeddingBackend()
+    backend = QwenEmbeddingBackend()
     result = evaluate(
         json.loads(args.dataset.read_text()), args.source, backend,
         dimension=backend.config.dimension, k=args.k, candidate_limit=args.candidate_limit,

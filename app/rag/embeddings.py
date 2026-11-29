@@ -9,14 +9,17 @@ from app.rag.chunking import DocumentChunk
 
 @dataclass(frozen=True)
 class EmbeddingConfig:
-    model_name: str = "majentik/Qwen3-Embedding-4B-MLX-4bit"
+    model_name: str = "Qwen/Qwen3-Embedding-4B"
     dimension: int = 2560
     batch_size: int = 1
     max_length: int = 512
+    device: str = "auto"
 
     def __post_init__(self) -> None:
         if not isinstance(self.model_name, str) or not self.model_name.strip():
             raise ValueError("model_name must be a non-empty string")
+        if self.device not in ("auto", "cpu", "mps", "cuda"):
+            raise ValueError("device must be auto, cpu, mps or cuda")
         for name in ("dimension", "batch_size", "max_length"):
             value = getattr(self, name)
             if type(value) is not int or value <= 0:
@@ -57,19 +60,22 @@ def embed_chunks(
     return [EmbeddedChunk(chunk, vector) for chunk, vector in zip(items, vectors)]
 
 
-class MLXEmbeddingBackend:
-
+class QwenEmbeddingBackend:
+    """Original Qwen weights through Sentence Transformers and PyTorch."""
 
     def __init__(self, config: EmbeddingConfig | None = None) -> None:
         self.config = config if config is not None else EmbeddingConfig()
         self._model = None
-        self._tokenizer = None
-        self._generate = None
 
     def embed_text(self, text: str) -> list[float]:
-        return self.embed([text])[0]
+        """Encode a retrieval query using Qwen's supplied query instruction."""
+        return self._embed([text], query=True)[0]
 
     def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        """Encode document passages without a query instruction."""
+        return self._embed(texts, query=False)
+
+    def _embed(self, texts: Sequence[str], *, query: bool) -> list[list[float]]:
         if not isinstance(texts, Sequence) or isinstance(texts, (str, bytes)):
             raise TypeError("texts must be a sequence of strings, not a single string")
         items = list(texts)
@@ -83,30 +89,45 @@ class MLXEmbeddingBackend:
 
         if self._model is None:
             try:
-                from mlx_embeddings import generate, load
+                import torch
+                from sentence_transformers import SentenceTransformer
 
-                model, tokenizer = load(self.config.model_name)
+                device = self.config.device
+                if device == "auto":
+                    if torch.cuda.is_available():
+                        device = "cuda"
+                    elif torch.backends.mps.is_available():
+                        device = "mps"
+                    else:
+                        device = "cpu"
+                dtype = torch.float32 if device == "cpu" else torch.float16
+                model = SentenceTransformer(
+                    self.config.model_name, device=device,
+                    model_kwargs={"torch_dtype": dtype, "attn_implementation": "sdpa"},
+                    processor_kwargs={"padding_side": "left"},
+                )
+                model.max_seq_length = self.config.max_length
             except Exception as error:
                 raise EmbeddingError(
-                    f"Could not load MLX embedding model {self.config.model_name}; "
-                    "check mlx-embeddings, model access and Apple Metal availability"
+                    f"Could not load embedding model {self.config.model_name}; "
+                    "check sentence-transformers, torch, model access and device memory"
                 ) from error
-            self._model, self._tokenizer = model, tokenizer
-            self._generate = generate
+            self._model = model
 
         vectors: list[list[float]] = []
         for start in range(0, len(items), self.config.batch_size):
             batch = items[start:start + self.config.batch_size]
             try:
-                output = self._generate(
-                    self._model, self._tokenizer, texts=batch,
-                    max_length=self.config.max_length,
-                )
-                rows = output.text_embeds.tolist()
+                options = {"prompt_name": "query"} if query else {"prompt": ""}
+                rows = self._model.encode(
+                    batch, batch_size=self.config.batch_size,
+                    normalize_embeddings=True, convert_to_numpy=True,
+                    precision="float32", show_progress_bar=False, **options,
+                ).tolist()
                 self._validate_vectors(rows, len(batch))
             except Exception as error:
                 raise EmbeddingError(
-                    f"MLX embedding inference failed for batch starting at index {start}"
+                    f"Embedding inference failed for batch starting at index {start}"
                 ) from error
             vectors.extend(rows)
         return vectors
@@ -122,3 +143,8 @@ class MLXEmbeddingBackend:
             norm = math.sqrt(sum(value * value for value in row))
             if abs(norm - 1.0) > 0.01:
                 raise ValueError("Embedding is not L2-normalized")
+
+
+# Compatibility import for Backend callers during their migration.
+# This name now constructs the original PyTorch model.
+MLXEmbeddingBackend = QwenEmbeddingBackend

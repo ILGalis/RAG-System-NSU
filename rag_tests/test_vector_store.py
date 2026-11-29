@@ -137,3 +137,18 @@ def test_reject_missing_sparse_schema():
             VectorStore(client, collection="old", dimension=3).ensure_collection()
     finally:
         client.close()
+
+
+def test_legacy_collection_cannot_mix_models(store):
+    from uuid import uuid4
+
+    store.client.upsert(store.collection, points=[models.PointStruct(
+        id=str(uuid4()), vector={"dense": [1.0, 0.0, 0.0]},
+        payload={"space_id": "old", "document_id": "old"},
+    )])
+    with pytest.raises(ValueError, match="legacy or incompatible"):
+        store.ensure_collection()
+    with pytest.raises(ValueError, match="legacy or incompatible"):
+        store.search([1.0, 0.0, 0.0], space_id="old")
+    with pytest.raises(ValueError, match="legacy or incompatible"):
+        store.search_sparse("question", space_id="old")
