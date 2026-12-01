@@ -3,53 +3,21 @@
 
 <head>
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Курс — NSU RAG</title>
 
-    <link
-        rel="stylesheet"
-        href="/static/css/tokens.css"
-    >
+    <link rel="stylesheet" href="/static/css/tokens.css">
+    <link rel="stylesheet" href="/static/css/base.css">
+    <link rel="stylesheet" href="/static/css/layout.css">
+    <link rel="stylesheet" href="/static/css/components/sidebar.css">
+    <link rel="stylesheet" href="/static/css/components/card.css">
+    <link rel="stylesheet" href="/static/css/components/chat.css">
+    <link rel="stylesheet" href="/static/css/components/source-preview.css">
 
-    <link
-        rel="stylesheet"
-        href="/static/css/base.css"
-    >
-
-    <link
-        rel="stylesheet"
-        href="/static/css/layout.css"
-    >
-
-    <link
-        rel="stylesheet"
-        href="/static/css/components/sidebar.css"
-    >
-
-    <link
-        rel="stylesheet"
-        href="/static/css/components/card.css"
-    >
-
-    <link
-        rel="stylesheet"
-        href="/static/css/components/chat.css"
-    >
-
-    <script
-        src="/static/js/course.js"
-        defer
-    ></script>
-
-    <script
-        src="/static/js/chat.js"
-        defer
-    ></script>
+    <script src="/static/js/course.js" defer></script>
+    <script src="/static/js/chat.js" defer></script>
+    <script src="/static/js/source-preview.js" defer></script>
 </head>
 
 <body>
@@ -58,10 +26,7 @@
 
     <aside class="sidebar">
 
-        <a
-            href="../courses.html"
-            class="sidebar-logo"
-        >
+        <a href="../courses.html" class="sidebar-logo">
             <span class="sidebar-logo-icon">
                 <span></span>
                 <span></span>
@@ -72,88 +37,34 @@
             <span>NSU RAG</span>
         </a>
 
-
         <nav class="sidebar-nav">
 
-            <a
-                href="../courses.html"
-                class="sidebar-link"
-            >
-                <svg
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                >
-                    <rect
-                        x="3"
-                        y="3"
-                        width="7"
-                        height="7"
-                        rx="1"
-                    ></rect>
+            <a href="../courses.html" class="sidebar-link">
 
-                    <rect
-                        x="14"
-                        y="3"
-                        width="7"
-                        height="7"
-                        rx="1"
-                    ></rect>
-
-                    <rect
-                        x="3"
-                        y="14"
-                        width="7"
-                        height="7"
-                        rx="1"
-                    ></rect>
-
-                    <rect
-                        x="14"
-                        y="14"
-                        width="7"
-                        height="7"
-                        rx="1"
-                    ></rect>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                    <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                    <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                    <rect x="14" y="14" width="7" height="7" rx="1"></rect>
                 </svg>
 
                 <span>Все курсы</span>
             </a>
 
+            <a href="../my-courses.html" class="sidebar-link">
 
-            <a
-                href="../my-courses.html"
-                class="sidebar-link"
-            >
-                <svg
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                >
-                    <path
-                        d="M12 3.5L14.7 8.97L20.74 9.85L16.37 14.11L17.4 20.13L12 17.29L6.6 20.13L7.63 14.11L3.26 9.85L9.3 8.97L12 3.5Z"
-                    ></path>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3.5L14.7 8.97L20.74 9.85L16.37 14.11L17.4 20.13L12 17.29L6.6 20.13L7.63 14.11L3.26 9.85L9.3 8.97L12 3.5Z"></path>
                 </svg>
 
                 <span>Мои курсы</span>
             </a>
 
+            <a href="../profile.html" class="sidebar-link">
 
-            <a
-                href="../profile.html"
-                class="sidebar-link"
-            >
-                <svg
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                >
-                    <circle
-                        cx="12"
-                        cy="8"
-                        r="4"
-                    ></circle>
-
-                    <path
-                        d="M4.5 21a7.5 7.5 0 0 1 15 0"
-                    ></path>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4"></circle>
+                    <path d="M4.5 21a7.5 7.5 0 0 1 15 0"></path>
                 </svg>
 
                 <span>Профиль</span>
@@ -161,36 +72,23 @@
 
         </nav>
 
-
-        <div
-            class="sidebar-decoration"
-            aria-hidden="true"
-        >
+        <div class="sidebar-decoration" aria-hidden="true">
             <div class="sidebar-perch"></div>
             <div class="sidebar-owl"></div>
         </div>
 
     </aside>
 
-
     <main class="app-content">
 
-        <a
-            href="../courses.html"
-            class="course-back"
-        >
-            <svg
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-            >
-                <path
-                    d="M15 18L9 12L15 6"
-                ></path>
+        <a href="../courses.html" class="course-back">
+
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M15 18L9 12L15 6"></path>
             </svg>
 
             Все курсы
         </a>
-
 
         <header class="page-header course-workspace-header">
 
@@ -202,10 +100,7 @@
 
                 <div class="course-workspace-meta">
 
-                    <span
-                        id="course-access"
-                        class="course-access"
-                    >
+                    <span id="course-access" class="course-access">
                         Загрузка...
                     </span>
 
@@ -222,7 +117,6 @@
             </div>
 
         </header>
-
 
         <nav class="workspace-tabs">
 
@@ -244,131 +138,198 @@
 
         </nav>
 
-
         <p
             id="course-error"
             class="page-error"
             role="alert"
         ></p>
 
+        <div class="chat-workspace">
 
-        <section class="chat-shell">
-
-            <div
-                id="chat-messages"
-                class="chat-messages"
-                aria-live="polite"
-            >
+            <section class="chat-shell">
 
                 <div
-                    id="chat-empty"
-                    class="chat-empty"
+                    id="chat-messages"
+                    class="chat-messages"
+                    aria-live="polite"
                 >
 
-                    <div class="chat-empty-icon">
+                    <div id="chat-empty" class="chat-empty">
 
-                        <svg
-                            viewBox="0 0 24 24"
-                            aria-hidden="true"
-                        >
-                            <path
-                                d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8A2.5 2.5 0 0 1 17.5 16H10l-5 4v-4.8A2.5 2.5 0 0 1 4 13.5z"
-                            ></path>
+                        <div class="chat-empty-icon">
 
-                            <path
-                                d="M8 8h8"
-                            ></path>
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8A2.5 2.5 0 0 1 17.5 16H10l-5 4v-4.8A2.5 2.5 0 0 1 4 13.5z"></path>
+                                <path d="M8 8h8"></path>
+                                <path d="M8 11h5"></path>
+                            </svg>
 
-                            <path
-                                d="M8 11h5"
-                            ></path>
-                        </svg>
+                        </div>
+
+                        <h2>
+                            AI-помощник курса
+                        </h2>
+
+                        <p>
+                            Задайте вопрос по материалам курса.
+                            Ответ будет сформирован только на основе загруженных документов.
+                        </p>
 
                     </div>
 
-                    <h2>
-                        AI-помощник курса
-                    </h2>
+                    <div id="chat-loading" class="chat-loading" hidden>
 
-                    <p>
-                        Задайте вопрос по материалам курса.
-                        Ответ будет сформирован только на основе загруженных документов.
-                    </p>
+                        <div class="chat-assistant-avatar">
+                            AI
+                        </div>
+
+                        <div class="chat-loading-bubble">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+
+                    </div>
 
                 </div>
 
+                <div class="chat-composer">
+
+                    <p
+                        id="chat-error"
+                        class="chat-error"
+                        role="alert"
+                    ></p>
+
+                    <form id="chat-form" class="chat-form">
+
+                        <textarea
+                            id="chat-question"
+                            name="question"
+                            rows="1"
+                            maxlength="4000"
+                            placeholder="Задайте вопрос по материалам курса..."
+                            autocomplete="off"
+                        ></textarea>
+
+                        <button
+                            id="chat-submit"
+                            type="submit"
+                            class="chat-submit"
+                            aria-label="Отправить вопрос"
+                            disabled
+                        >
+
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M5 12h14"></path>
+                                <path d="m14 7 5 5-5 5"></path>
+                            </svg>
+
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </section>
+
+            <aside
+                id="source-preview"
+                class="source-preview"
+                aria-label="Просмотр источника"
+                hidden
+            >
+
+                <header class="source-preview-header">
+
+                    <div class="source-preview-heading">
+
+                        <span class="source-preview-label">
+                            Источник
+                        </span>
+
+                        <h2 id="source-preview-name"></h2>
+
+                        <p id="source-preview-reference"></p>
+
+                    </div>
+
+                    <button
+                        id="source-preview-close"
+                        class="source-preview-close"
+                        type="button"
+                        aria-label="Закрыть источник"
+                    >
+                        ×
+                    </button>
+
+                </header>
 
                 <div
-                    id="chat-loading"
-                    class="chat-loading"
+                    id="source-preview-quote"
+                    class="source-preview-quote"
+                    hidden
+                ></div>
+
+                <p
+                    id="source-preview-status"
+                    class="source-preview-status"
+                    role="status"
+                    hidden
+                ></p>
+
+                <div
+                    id="source-preview-toolbar"
+                    class="source-preview-toolbar"
                     hidden
                 >
 
-                    <div class="chat-assistant-avatar">
-                        AI
-                    </div>
+                    <button
+                        id="source-preview-prev"
+                        type="button"
+                        aria-label="Предыдущая страница"
+                    >
+                        ‹
+                    </button>
 
-                    <div class="chat-loading-bubble">
-                        <span></span>
-                        <span></span>
-                        <span></span>
-                    </div>
+                    <span id="source-preview-page"></span>
+
+                    <button
+                        id="source-preview-next"
+                        type="button"
+                        aria-label="Следующая страница"
+                    >
+                        ›
+                    </button>
 
                 </div>
 
-            </div>
+                <div
+                    id="source-preview-content"
+                    class="source-preview-content"
+                ></div>
 
-
-            <div class="chat-composer">
-
-                <p
-                    id="chat-error"
-                    class="chat-error"
-                    role="alert"
-                ></p>
-
-
-                <form
-                    id="chat-form"
-                    class="chat-form"
-                >
-
-                    <textarea
-                        id="chat-question"
-                        name="question"
-                        rows="1"
-                        maxlength="4000"
-                        placeholder="Задайте вопрос по материалам курса..."
-                        autocomplete="off"
-                    ></textarea>
-
+                <footer class="source-preview-footer">
 
                     <button
-                        id="chat-submit"
-                        type="submit"
-                        class="chat-submit"
-                        aria-label="Отправить вопрос"
+                        id="source-preview-download"
+                        type="button"
                         disabled
                     >
-                        <svg
-                            viewBox="0 0 24 24"
-                            aria-hidden="true"
-                        >
-                            <path
-                                d="M5 12h14"
-                            ></path>
 
-                            <path
-                                d="m14 7 5 5-5 5"
-                            ></path>
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"></path>
                         </svg>
+
+                        Скачать оригинал
+
                     </button>
 
-                </form>
+                </footer>
 
-            </div>
+            </aside>
 
-        </section>
+        </div>
 
     </main>
 
