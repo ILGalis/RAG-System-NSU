@@ -1,6 +1,7 @@
 /* Скрытые элементы */
 
 .materials-card[hidden],
+.materials-upload-card[hidden],
 .materials-state[hidden],
 .materials-list[hidden],
 .selected-file[hidden] {
@@ -25,20 +26,20 @@
 }
 
 
+.materials-layout:has(.materials-upload-card[hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+
 .materials-card {
     padding: 26px;
 
-    background:
-        rgba(255, 255, 255, 0.97);
+    background: rgba(255, 255, 255, 0.97);
 
-    border:
-        1px solid #d6e0d2;
-
+    border: 1px solid #d6e0d2;
     border-radius: 16px;
 
-    box-shadow:
-        0 4px 14px
-        rgba(44, 66, 40, 0.04);
+    box-shadow: 0 4px 14px rgba(44, 66, 40, 0.04);
 }
 
 
@@ -50,8 +51,7 @@
 .materials-heading h2 {
     margin: 0 0 6px;
 
-    color:
-        var(--color-text);
+    color: var(--color-text);
 
     font-size: 21px;
     line-height: 1.3;
@@ -61,8 +61,7 @@
 .materials-heading p {
     margin: 0;
 
-    color:
-        var(--color-text-secondary);
+    color: var(--color-text-secondary);
 
     font-size: 14px;
     line-height: 1.5;
@@ -84,16 +83,12 @@
 
     gap: 7px;
 
-    background:
-        #f7faf5;
+    background: #f7faf5;
 
-    border:
-        1px dashed #abc4a4;
-
+    border: 1px dashed #abc4a4;
     border-radius: 14px;
 
-    color:
-        #4f6255;
+    color: #4f6255;
 
     text-align: center;
 
@@ -108,15 +103,11 @@
 
 .file-drop-zone:hover,
 .file-drop-zone.drag-active {
-    background:
-        #eff6ec;
+    background: #eff6ec;
 
-    border-color:
-        var(--color-primary);
+    border-color: var(--color-primary);
 
-    box-shadow:
-        0 0 0 3px
-        rgba(85, 157, 69, 0.08);
+    box-shadow: 0 0 0 3px rgba(85, 157, 69, 0.08);
 }
 
 
@@ -128,9 +119,7 @@
 
     fill: none;
 
-    stroke:
-        var(--color-primary-hover);
-
+    stroke: var(--color-primary-hover);
     stroke-width: 1.8;
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -138,16 +127,14 @@
 
 
 .file-drop-zone strong {
-    color:
-        var(--color-text);
+    color: var(--color-text);
 
     font-size: 15px;
 }
 
 
 .file-drop-zone span {
-    color:
-        var(--color-text-secondary);
+    color: var(--color-text-secondary);
 
     font-size: 13px;
 }
@@ -172,8 +159,7 @@
 
     overflow: hidden;
 
-    clip:
-        rect(0, 0, 0, 0);
+    clip: rect(0, 0, 0, 0);
 
     white-space: nowrap;
 
@@ -193,12 +179,9 @@
 
     gap: 14px;
 
-    background:
-        #f3f7f1;
+    background: #f3f7f1;
 
-    border:
-        1px solid #d3e1cf;
-
+    border: 1px solid #d3e1cf;
     border-radius: 10px;
 }
 
@@ -221,9 +204,7 @@
 
     fill: none;
 
-    stroke:
-        var(--color-primary-hover);
-
+    stroke: var(--color-primary-hover);
     stroke-width: 1.7;
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -243,8 +224,7 @@
 .selected-file-info strong {
     overflow: hidden;
 
-    color:
-        var(--color-text);
+    color: var(--color-text);
 
     font-size: 13px;
     font-weight: 600;
@@ -255,8 +235,7 @@
 
 
 .selected-file-info span {
-    color:
-        var(--color-text-secondary);
+    color: var(--color-text-secondary);
 
     font-size: 12px;
 }
@@ -275,8 +254,7 @@
     border: 0;
     border-radius: 8px;
 
-    background:
-        transparent;
+    background: transparent;
 
     color: #68756d;
 
@@ -292,17 +270,14 @@
 
 
 .selected-file-remove:hover {
-    background:
-        #e4ebe1;
+    background: #e4ebe1;
 
-    color:
-        var(--color-text);
+    color: var(--color-text);
 }
 
 
 .materials-message {
-    margin:
-        12px 0 0;
+    margin: 12px 0 0;
 }
 
 
@@ -334,17 +309,23 @@
     padding: 14px 15px;
 
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    align-items: stretch;
 
-    gap: 13px;
+    gap: 10px;
 
-    border:
-        1px solid #dce4d9;
-
+    border: 1px solid #dce4d9;
     border-radius: 11px;
 
-    background:
-        #ffffff;
+    background: #ffffff;
+}
+
+
+.material-item-header {
+    display: flex;
+    align-items: flex-start;
+
+    gap: 10px;
 }
 
 
@@ -358,13 +339,11 @@
     align-items: center;
     justify-content: center;
 
-    background:
-        var(--color-primary-light);
+    background: var(--color-primary-light);
 
     border-radius: 10px;
 
-    color:
-        var(--color-primary-hover);
+    color: var(--color-primary-hover);
 }
 
 
@@ -383,26 +362,26 @@
 
 
 .material-item-body {
+    flex: 1;
     min-width: 0;
 
     display: flex;
     flex-direction: column;
 
-    gap: 5px;
+    gap: 4px;
 }
 
 
 .material-item-name {
     overflow: hidden;
+    overflow-wrap: anywhere;
 
-    color:
-        var(--color-text);
+    color: var(--color-text);
 
     font-size: 14px;
     font-weight: 600;
 
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: normal;
 }
 
 
@@ -413,42 +392,143 @@
 
     gap: 8px;
 
-    color:
-        var(--color-text-secondary);
+    color: var(--color-text-secondary);
 
     font-size: 12px;
 }
 
 
-.material-status {
-    padding:
-        3px 7px;
+/* Статусы документов */
 
-    background:
-        #eef2ed;
+.material-status,
+.material-status[data-status] {
+    align-self: flex-start;
 
-    border-radius: 6px;
+    padding: 0;
+
+    background: transparent;
+
+    color: var(--color-text-secondary);
+
+    font-size: 12px;
+    line-height: 1.45;
 }
 
 
-.material-status[data-status="ready"],
-.material-status[data-status="completed"],
-.material-status[data-status="indexed"] {
-    background:
-        var(--color-primary-light);
+.material-status[data-status="ready"] {
+    background: transparent;
 
-    color:
-        var(--color-primary-hover);
+    color: var(--color-primary-hover);
 }
 
 
-.material-status[data-status="failed"],
-.material-status[data-status="error"] {
-    background:
-        #f8eaea;
+.material-status[data-status="failed"] {
+    background: transparent;
 
-    color:
-        var(--color-error);
+    color: var(--color-error);
+}
+
+
+/* Действия с документами */
+
+.material-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+
+    gap: 6px;
+}
+
+
+.material-action {
+    min-height: 34px;
+
+    padding: 6px 10px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 6px;
+
+    border: 1px solid var(--color-border);
+    border-radius: 7px;
+
+    background: #ffffff;
+
+    color: var(--color-text-secondary);
+
+    font: inherit;
+    font-size: 12px;
+
+    cursor: pointer;
+}
+
+
+.material-action-icon {
+    width: 34px;
+
+    padding: 0;
+
+    border-color: transparent;
+}
+
+
+.material-action svg {
+    width: 16px;
+    height: 16px;
+
+    fill: none;
+
+    stroke: currentColor;
+
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+
+.material-action:hover:not(:disabled) {
+    background: var(--color-primary-light);
+
+    color: var(--color-primary-hover);
+}
+
+
+.material-action:disabled {
+    opacity: 0.5;
+
+    cursor: not-allowed;
+}
+
+
+.material-action-delete {
+    color: var(--color-error);
+}
+
+
+.material-action-delete:hover:not(:disabled) {
+    background: #f8eaea;
+
+    color: var(--color-error);
+}
+
+
+.material-action-note,
+.material-action-error {
+    margin: 0;
+
+    color: var(--color-text-secondary);
+
+    font-size: 12px;
+    line-height: 1.5;
+
+    overflow-wrap: anywhere;
+}
+
+
+.material-action-error {
+    color: var(--color-error);
 }
 
 
@@ -469,9 +549,7 @@
 
     background: #fafcf9;
 
-    border:
-        1px dashed #ccd9c8;
-
+    border: 1px dashed #ccd9c8;
     border-radius: 13px;
 
     text-align: center;
@@ -495,8 +573,7 @@
 
 
 .materials-state strong {
-    color:
-        var(--color-text);
+    color: var(--color-text);
 
     font-size: 15px;
 }
@@ -505,8 +582,7 @@
 .materials-state span {
     max-width: 390px;
 
-    color:
-        var(--color-text-secondary);
+    color: var(--color-text-secondary);
 
     font-size: 13px;
     line-height: 1.45;
@@ -514,8 +590,7 @@
 
 
 .materials-state-error {
-    color:
-        var(--color-error);
+    color: var(--color-error);
 }
 
 
@@ -527,23 +602,18 @@
 
     margin-bottom: 7px;
 
-    border:
-        3px solid #dae5d7;
+    border: 3px solid #dae5d7;
 
-    border-top-color:
-        var(--color-primary);
+    border-top-color: var(--color-primary);
 
     border-radius: 50%;
 
-    animation:
-        materials-spin
-        0.8s linear infinite;
+    animation: materials-spin 0.8s linear infinite;
 }
 
 
 @keyframes materials-spin {
     to {
-        transform:
-            rotate(360deg);
+        transform: rotate(360deg);
     }
 }

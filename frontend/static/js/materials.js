@@ -3,1182 +3,834 @@ const DOCUMENT_API = {
         return `/spaces/${encodeURIComponent(spaceId)}/documents`;
     },
 
-    upload(spaceId) {
-        return `/spaces/${encodeURIComponent(spaceId)}/documents`;
+    document(spaceId, documentId) {
+        return `${this.list(spaceId)}/${encodeURIComponent(documentId)}`;
+    },
+
+    download(spaceId, documentId) {
+        return `${this.document(spaceId, documentId)}/download`;
     }
 };
 
-
-const ALLOWED_DOCUMENT_EXTENSIONS = [
-    "pdf",
-    "docx",
-    "txt"
-];
-
-
-const MAX_DOCUMENT_SIZE =
-    20 * 1024 * 1024;
-
+const MAX_DOCUMENT_SIZE = 20 * 1024 * 1024;
+const ALLOWED_DOCUMENT_EXTENSIONS = ["pdf", "docx", "txt"];
 
 let selectedDocument = null;
+let materialsOwner = false;
+let materialsUploading = false;
+let materialsDocuments = [];
+let materialsPoll = null;
+let materialsRequest = 0;
+
+const materialsBusy = new Set();
+const materialsErrors = new Map();
+const failedUploads = new Map();
+
+let uploadAttemptId = 0;
+let materialsPageActive = true;
 
 
-/* Данные страницы */
+/* Данные страницы и авторизация */
+
+function materialsElement(id) {
+    return document.getElementById(id);
+}
+
 
 function getMaterialsSpaceId() {
-    const params =
-        new URLSearchParams(
-            window.location.search
-        );
-
-    return params.get(
-        "space_id"
-    );
+    return new URLSearchParams(window.location.search).get("space_id");
 }
 
 
-function getMaterialsAccessToken() {
-    return localStorage.getItem(
-        "access_token"
-    );
-}
+async function materialsFetch(url, options = {}) {
+    const token = localStorage.getItem("access_token");
 
-
-function getMaterialsCurrentUserId() {
-    const value =
-        Number(
-            localStorage.getItem(
-                "user_id"
-            )
-        );
-
-    return Number.isFinite(value) &&
-        value > 0
-        ? value
-        : null;
-}
-
-
-/* Авторизация */
-
-function clearMaterialsAuthData() {
-    localStorage.removeItem(
-        "access_token"
-    );
-
-    localStorage.removeItem(
-        "token_type"
-    );
-
-    localStorage.removeItem(
-        "user_id"
-    );
-
-    localStorage.removeItem(
-        "user_role"
-    );
-
-    localStorage.removeItem(
-        "user_email"
-    );
-
-    localStorage.removeItem(
-        "user_first_name"
-    );
-
-    localStorage.removeItem(
-        "user_last_name"
-    );
-}
-
-
-function redirectMaterialsToLogin() {
-    window.location.href =
-        "../login.html";
-}
-
-
-/* Ответ API */
-
-async function readMaterialsResponse(
-    response
-) {
-    if (response.status === 204) {
-        return {};
+    if (!token) {
+        window.location.href = "../login.html";
+        throw new Error("Требуется авторизация.");
     }
 
+    const response = await fetch(url, {
+        ...options,
+        cache: "no-store",
+        headers: {
+            ...options.headers,
+            Authorization: `Bearer ${token}`
+        }
+    });
 
-    try {
-        return await response.json();
-    } catch {
-        return {};
-    }
-}
-
-
-function getMaterialsErrorMessage(
-    data,
-    fallback
-) {
-    if (data?.error?.message) {
-        return data.error.message;
-    }
-
-
-    if (
-        typeof data?.detail ===
-        "string"
-    ) {
-        return data.detail;
-    }
-
-
-    if (
-        Array.isArray(
-            data?.detail
-        )
-    ) {
-        return data.detail
-            .map(
-                (item) =>
-                    item.msg
-            )
-            .filter(Boolean)
-            .join(". ");
-    }
-
-
-    return fallback;
-}
-
-
-/* Файлы */
-
-function getFileExtension(
-    fileName
-) {
-    const parts =
-        fileName
-            .toLowerCase()
-            .split(".");
-
-
-    return parts.length > 1
-        ? parts.pop()
-        : "";
-}
-
-
-function formatFileSize(bytes) {
-    const value =
-        Number(bytes);
-
-
-    if (
-        !Number.isFinite(value) ||
-        value < 0
-    ) {
-        return "";
-    }
-
-
-    if (value < 1024) {
-        return `${value} Б`;
-    }
-
-
-    if (
-        value <
-        1024 * 1024
-    ) {
-        return `${
-            (
-                value /
-                1024
-            ).toFixed(1)
-        } КБ`;
-    }
-
-
-    return `${
-        (
-            value /
-            (
-                1024 *
-                1024
-            )
-        ).toFixed(1)
-    } МБ`;
-}
-
-
-function validateDocument(file) {
-    if (!file) {
-        return "Выберите документ для загрузки.";
-    }
-
-
-    const extension =
-        getFileExtension(
-            file.name
-        );
-
-
-    if (
-        !ALLOWED_DOCUMENT_EXTENSIONS
-            .includes(
-                extension
-            )
-    ) {
-        return "Поддерживаются только файлы PDF, DOCX и TXT.";
-    }
-
-
-    if (
-        file.size >
-        MAX_DOCUMENT_SIZE
-    ) {
-        return "Максимальный размер файла — 20 МБ.";
-    }
-
-
-    if (file.size === 0) {
-        return "Файл пустой.";
-    }
-
-
-    return "";
-}
-
-
-/* Ошибка загрузки */
-
-function showUploadError(message) {
-    const error =
-        document.getElementById(
-            "upload-error"
-        );
-
-
-    if (error) {
-        error.textContent =
-            message;
-    }
-}
-
-
-function clearUploadError() {
-    showUploadError("");
-}
-
-
-/* Выбранный файл */
-
-function renderSelectedDocument() {
-    const container =
-        document.getElementById(
-            "selected-file"
-        );
-
-    const name =
-        document.getElementById(
-            "selected-file-name"
-        );
-
-    const size =
-        document.getElementById(
-            "selected-file-size"
-        );
-
-    const uploadButton =
-        document.getElementById(
-            "document-upload-button"
-        );
-
-
-    if (
-        !container ||
-        !name ||
-        !size
-    ) {
-        return;
-    }
-
-
-    if (!selectedDocument) {
-        container.hidden =
-            true;
-
-        name.textContent =
-            "";
-
-        size.textContent =
-            "";
-
-
-        if (uploadButton) {
-            uploadButton.disabled =
-                true;
+    if (response.status === 401) {
+        for (const key of [
+            "access_token",
+            "token_type",
+            "user_id",
+            "user_role",
+            "user_email",
+            "user_first_name",
+            "user_last_name"
+        ]) {
+            localStorage.removeItem(key);
         }
 
+        window.location.href = "../login.html";
 
-        return;
+        throw new Error("Сессия истекла.");
     }
 
+    if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
 
-    name.textContent =
-        selectedDocument.name;
+        const message = data?.error?.message ||
+            (typeof data.detail === "string" ? data.detail : "");
 
-
-    size.textContent =
-        formatFileSize(
-            selectedDocument.size
+        throw new Error(
+            message || `Ошибка запроса (${response.status}).`
         );
-
-
-    container.hidden =
-        false;
-
-
-    if (uploadButton) {
-        uploadButton.disabled =
-            false;
     }
+
+    return response;
+}
+
+
+/* Выбор файла */
+
+function formatFileSize(bytes) {
+    if (bytes == null) return "";
+
+    if (bytes < 1024) return `${bytes} Б`;
+
+    if (bytes < 1024 * 1024) {
+        return `${(bytes / 1024).toFixed(1)} КБ`;
+    }
+
+    return `${(bytes / (1024 * 1024)).toFixed(1)} МБ`;
+}
+
+
+function showUploadError(message) {
+    materialsElement("upload-error").textContent = message;
+}
+
+
+function renderSelectedDocument() {
+    materialsElement("selected-file").hidden = !selectedDocument;
+
+    materialsElement("selected-file-name").textContent =
+        selectedDocument?.name || "";
+
+    materialsElement("selected-file-size").textContent =
+        formatFileSize(selectedDocument?.size);
+
+    const button = materialsElement("document-upload-button");
+
+    button.disabled =
+        !materialsOwner ||
+        !selectedDocument ||
+        materialsUploading;
+
+    button.textContent = materialsUploading
+        ? "Загрузка..."
+        : "Загрузить документ";
+
+    materialsElement("document-file").disabled =
+        materialsUploading;
+
+    materialsElement("remove-selected-file").disabled =
+        materialsUploading;
 }
 
 
 function setSelectedDocument(file) {
-    clearUploadError();
+    if (materialsUploading) return;
 
+    let error = "";
 
-    const validationError =
-        validateDocument(file);
+    if (file) {
+        const extension = file.name.split(".").pop().toLowerCase();
 
+        if (
+            !ALLOWED_DOCUMENT_EXTENSIONS.includes(extension) ||
+            !file.name.includes(".")
+        ) {
+            error = "Поддерживаются только PDF, DOCX и TXT.";
 
-    if (validationError) {
-        selectedDocument =
-            null;
+        } else if (file.size > MAX_DOCUMENT_SIZE) {
+            error = "Максимальный размер файла — 20 МБ.";
 
-
-        renderSelectedDocument();
-
-
-        showUploadError(
-            validationError
-        );
-
-
-        return;
+        } else if (!file.size) {
+            error = "Файл пустой.";
+        }
     }
 
+    selectedDocument = error ? null : file;
 
-    selectedDocument =
-        file;
+    if (!selectedDocument) {
+        materialsElement("document-file").value = "";
+    }
 
-
+    showUploadError(error);
     renderSelectedDocument();
 }
 
 
-function clearSelectedDocument() {
-    const input =
-        document.getElementById(
-            "document-file"
-        );
+/* Состояния документов */
 
-
-    selectedDocument =
-        null;
-
-
-    if (input) {
-        input.value = "";
-    }
-
-
-    renderSelectedDocument();
-
-    clearUploadError();
+function getDocumentStatusLabel(status) {
+    return {
+        pending: "Ожидает обработки",
+        processing: "Обрабатывается для AI-помощника",
+        ready: "Готов к использованию",
+        failed: "Не удалось обработать для AI-помощника"
+    }[status] || "Статус неизвестен";
 }
 
 
-/* Состояние загрузки */
-
-function setUploadLoading(
-    loading
-) {
-    const button =
-        document.getElementById(
-            "document-upload-button"
-        );
-
-
-    if (!button) {
-        return;
-    }
-
-
-    button.disabled =
-        loading ||
-        !selectedDocument;
-
-
-    button.textContent =
-        loading
-            ? "Загрузка..."
-            : "Загрузить документ";
+function isDocumentProcessing(item) {
+    return ["pending", "processing"].includes(item.status);
 }
 
 
-/* Данные документов */
+const MATERIAL_ICONS = {
+    file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6"/>',
 
-function getDocumentsFromResponse(
-    data
-) {
-    if (Array.isArray(data)) {
-        return data;
-    }
+    download: '<path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/>',
 
+    remove: '<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',
 
-    if (
-        Array.isArray(
-            data?.documents
-        )
-    ) {
-        return data.documents;
-    }
+    retry: '<path d="M20 7v5h-5M4 17v-5h5M5.5 8a7 7 0 0 1 11.6-3L20 8M4 16l2.9 3A7 7 0 0 0 18.5 16"/>'
+};
 
 
-    if (
-        Array.isArray(
-            data?.items
-        )
-    ) {
-        return data.items;
-    }
-
-
-    if (
-        Array.isArray(
-            data?.results
-        )
-    ) {
-        return data.results;
-    }
-
-
-    return [];
-}
-
-
-function getDocumentName(
-    documentItem
-) {
-    return (
-        documentItem.source_name ||
-        documentItem.filename ||
-        documentItem.file_name ||
-        documentItem.original_name ||
-        documentItem.name ||
-        "Документ"
-    );
-}
-
-
-function getDocumentSize(
-    documentItem
-) {
-    return (
-        documentItem.file_size ??
-        documentItem.size_bytes ??
-        documentItem.size ??
-        null
-    );
-}
-
-
-function getDocumentStatus(
-    documentItem
-) {
-    return (
-        documentItem.status ||
-        documentItem.processing_status ||
-        ""
-    );
-}
-
-
-function getDocumentStatusLabel(
-    status
-) {
-    switch (
-        String(status)
-            .toLowerCase()
-    ) {
-        case "ready":
-        case "completed":
-        case "indexed":
-            return "Готов";
-
-        case "processing":
-            return "Обработка";
-
-        case "pending":
-            return "В очереди";
-
-        case "failed":
-        case "error":
-            return "Ошибка";
-
-        default:
-            return status || "";
-    }
-}
-
-
-/* Карточка документа */
-
-function createDocumentCard(
-    documentItem
-) {
-    const card =
-        document.createElement(
-            "article"
-        );
-
-
-    card.className =
-        "material-item";
-
-
-    const icon =
-        document.createElement(
-            "div"
-        );
-
-
-    icon.className =
-        "material-item-icon";
-
-
-    icon.innerHTML = `
-        <svg
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-        >
-            <path
-                d="M14 2H6C4.9 2 4 2.9 4 4V20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2Z"
-            ></path>
-
-            <path
-                d="M14 2V8H20"
-            ></path>
-        </svg>
-    `;
-
-
-    const body =
-        document.createElement(
-            "div"
-        );
-
-
-    body.className =
-        "material-item-body";
-
-
-    const name =
-        document.createElement(
-            "strong"
-        );
-
-
-    name.className =
-        "material-item-name";
-
-
-    name.textContent =
-        getDocumentName(
-            documentItem
-        );
-
-
-    const meta =
-        document.createElement(
-            "div"
-        );
-
-
-    meta.className =
-        "material-item-meta";
-
-
-    const sizeValue =
-        getDocumentSize(
-            documentItem
-        );
-
-
-    if (sizeValue !== null) {
-        const size =
-            document.createElement(
-                "span"
-            );
-
-
-        size.textContent =
-            formatFileSize(
-                sizeValue
-            );
-
-
-        meta.append(
-            size
-        );
-    }
-
-
-    const statusValue =
-        getDocumentStatus(
-            documentItem
-        );
-
-
-    if (statusValue) {
-        const status =
-            document.createElement(
-                "span"
-            );
-
-
-        status.className =
-            "material-status";
-
-
-        status.dataset.status =
-            String(
-                statusValue
-            ).toLowerCase();
-
-
-        status.textContent =
-            getDocumentStatusLabel(
-                statusValue
-            );
-
-
-        meta.append(
-            status
-        );
-    }
-
-
-    body.append(
-        name,
-        meta
+function createMaterialIcon(name) {
+    const svg = document.createElementNS(
+        "http://www.w3.org/2000/svg",
+        "svg"
     );
 
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
 
-    card.append(
-        icon,
-        body
-    );
+    svg.innerHTML = MATERIAL_ICONS[name];
 
+    return svg;
+}
+
+
+function createMaterialButton(
+    label,
+    icon,
+    handler,
+    disabled = false,
+    showText = false
+) {
+    const button = document.createElement("button");
+
+    button.type = "button";
+
+    button.className = showText
+        ? "material-action"
+        : "material-action material-action-icon";
+
+    button.title = label;
+    button.setAttribute("aria-label", label);
+
+    button.disabled = disabled;
+
+    button.append(createMaterialIcon(icon));
+
+    if (showText) {
+        button.append(document.createTextNode(label));
+    }
+
+    button.addEventListener("click", handler);
+
+    return button;
+}
+
+
+function createMaterialCard(
+    name,
+    size,
+    metaText,
+    statusText,
+    statusType
+) {
+    const card = document.createElement("article");
+
+    card.className = "material-item";
+
+    const header = document.createElement("div");
+
+    header.className = "material-item-header";
+
+    const icon = document.createElement("div");
+
+    icon.className = "material-item-icon";
+    icon.append(createMaterialIcon("file"));
+
+    const body = document.createElement("div");
+
+    body.className = "material-item-body";
+
+    const title = document.createElement("strong");
+
+    title.className = "material-item-name";
+    title.textContent = name;
+
+    const meta = document.createElement("div");
+
+    meta.className = "material-item-meta";
+
+    meta.textContent = [
+        formatFileSize(size),
+        metaText
+    ].filter(Boolean).join(" · ");
+
+    const status = document.createElement("span");
+
+    status.className = "material-status";
+    status.dataset.status = statusType;
+    status.textContent = statusText;
+
+    body.append(title, meta);
+
+    if (statusText) {
+        body.append(status);
+    }
+
+    header.append(icon, body);
+    card.append(header);
 
     return card;
 }
 
 
-/* Состояния списка */
-
-function showMaterialsState(
-    state,
-    message = ""
-) {
-    const loading =
-        document.getElementById(
-            "materials-loading"
-        );
-
-    const empty =
-        document.getElementById(
-            "materials-empty"
-        );
-
-    const unavailable =
-        document.getElementById(
-            "materials-unavailable"
-        );
-
-    const error =
-        document.getElementById(
-            "materials-error"
-        );
-
-    const list =
-        document.getElementById(
-            "materials-list"
-        );
-
-
-    if (loading) {
-        loading.hidden =
-            state !==
-            "loading";
-    }
-
-
-    if (empty) {
-        empty.hidden =
-            state !==
-            "empty";
-    }
-
-
-    if (unavailable) {
-        unavailable.hidden =
-            true;
-    }
-
-
-    if (error) {
-        error.hidden =
-            state !==
-            "error";
-
-
-        error.textContent =
-            state === "error"
-                ? message
-                : "";
-    }
-
-
-    if (list) {
-        list.hidden =
-            state !==
-            "list";
-    }
-}
-
-
-function renderDocuments(
-    documents
-) {
-    const list =
-        document.getElementById(
-            "materials-list"
-        );
-
-
-    if (!list) {
-        return;
-    }
-
-
-    list.replaceChildren();
-
-
-    if (!documents.length) {
-        showMaterialsState(
-            "empty"
-        );
-
-        return;
-    }
-
-
-    documents.forEach(
-        (documentItem) => {
-            list.append(
-                createDocumentCard(
-                    documentItem
-                )
-            );
-        }
+function createDocumentCard(item) {
+    const card = createMaterialCard(
+        item.source_name,
+        item.file_size,
+        "Документ сохранён",
+        getDocumentStatusLabel(item.status),
+        item.status
     );
 
+    const actions = document.createElement("div");
 
-    showMaterialsState(
-        "list"
-    );
-}
+    actions.className = "material-actions";
 
+    const busy = materialsBusy.has(String(item.id));
 
-/* Загрузка списка */
-
-async function loadDocuments() {
-    const spaceId =
-        getMaterialsSpaceId();
-
-    const token =
-        getMaterialsAccessToken();
-
-
-    if (!spaceId) {
-        showMaterialsState(
-            "error",
-            "Курс не выбран."
-        );
-
-        return;
-    }
-
-
-    if (!token) {
-        redirectMaterialsToLogin();
-
-        return;
-    }
-
-
-    showMaterialsState(
-        "loading"
-    );
-
-
-    try {
-        const response =
-            await fetch(
-                DOCUMENT_API.list(
-                    spaceId
-                ),
-                {
-                    headers: {
-                        "Authorization":
-                            `Bearer ${token}`
-                    }
-                }
-            );
-
-
-        if (
-            response.status ===
-            401
-        ) {
-            clearMaterialsAuthData();
-
-            redirectMaterialsToLogin();
-
-            return;
-        }
-
-
-        const data =
-            await readMaterialsResponse(
-                response
-            );
-
-
-        if (!response.ok) {
-            showMaterialsState(
-                "error",
-                getMaterialsErrorMessage(
-                    data,
-                    "Не удалось загрузить материалы курса."
-                )
-            );
-
-            return;
-        }
-
-
-        renderDocuments(
-            getDocumentsFromResponse(
-                data
+    if (!isDocumentProcessing(item)) {
+        actions.append(
+            createMaterialButton(
+                "Скачать оригинал",
+                "download",
+                () => downloadMaterial(item),
+                busy
             )
         );
 
-    } catch {
-        showMaterialsState(
-            "error",
-            "Не удалось подключиться к серверу."
+        if (materialsOwner) {
+            const remove = createMaterialButton(
+                "Удалить документ",
+                "remove",
+                () => deleteMaterial(item),
+                busy
+            );
+
+            remove.classList.add("material-action-delete");
+
+            actions.append(remove);
+        }
+    }
+
+    if (actions.childElementCount) {
+        card.append(actions);
+    }
+
+    const error = materialsErrors.get(String(item.id));
+
+    if (error) {
+        const message = document.createElement("p");
+
+        message.className = "material-action-error";
+        message.setAttribute("role", "alert");
+        message.textContent = error;
+
+        card.append(message);
+    }
+
+    return card;
+}
+
+
+function createFailedUploadCard(attempt) {
+    const card = createMaterialCard(
+        attempt.file.name,
+        attempt.file.size,
+        "",
+        attempt.uploading
+            ? "Загрузка документа…"
+            : "Не удалось загрузить документ",
+        attempt.uploading
+            ? "processing"
+            : "failed"
+    );
+
+    if (!attempt.uploading) {
+        const actions = document.createElement("div");
+
+        actions.className = "material-actions";
+
+        actions.append(
+            createMaterialButton(
+                "Повторить",
+                "retry",
+                () => uploadDocument(attempt.file, attempt.id),
+                !materialsOwner || materialsUploading,
+                true
+            )
+        );
+
+        card.append(actions);
+
+        if (attempt.error) {
+            const message = document.createElement("p");
+
+            message.className = "material-action-note";
+            message.textContent = attempt.error;
+
+            card.append(message);
+        }
+    }
+
+    return card;
+}
+
+
+/* Список материалов */
+
+function showMaterialsState(state, message = "") {
+    for (const name of [
+        "loading",
+        "empty",
+        "unavailable",
+        "error",
+        "list"
+    ]) {
+        materialsElement(`materials-${name}`).hidden =
+            name !== state;
+    }
+
+    materialsElement("materials-error").textContent = message;
+}
+
+
+function renderDocuments() {
+    const list = materialsElement("materials-list");
+
+    const cards = [
+        ...Array.from(
+            failedUploads.values(),
+            createFailedUploadCard
+        ).reverse(),
+
+        ...materialsDocuments.map(createDocumentCard)
+    ];
+
+    list.replaceChildren(...cards);
+
+    showMaterialsState(
+        cards.length ? "list" : "empty"
+    );
+}
+
+
+function scheduleMaterialsPoll() {
+    clearTimeout(materialsPoll);
+
+    if (
+        materialsPageActive &&
+        materialsDocuments.some(isDocumentProcessing)
+    ) {
+        materialsPoll = setTimeout(
+            () => loadDocuments(false),
+            3000
         );
     }
 }
 
 
-/* Загрузка документа */
+async function loadDocuments(showLoading = true) {
+    clearTimeout(materialsPoll);
 
-async function uploadDocument() {
-    const spaceId =
-        getMaterialsSpaceId();
-
-    const token =
-        getMaterialsAccessToken();
-
-
-    clearUploadError();
-
+    const request = ++materialsRequest;
+    const spaceId = getMaterialsSpaceId();
 
     if (!spaceId) {
-        showUploadError(
+        showMaterialsState(
+            "error",
             "Курс не выбран."
         );
 
         return;
     }
 
-
-    if (!token) {
-        redirectMaterialsToLogin();
-
-        return;
+    if (showLoading) {
+        showMaterialsState("loading");
     }
-
-
-    const validationError =
-        validateDocument(
-            selectedDocument
-        );
-
-
-    if (validationError) {
-        showUploadError(
-            validationError
-        );
-
-        return;
-    }
-
-
-    const formData =
-        new FormData();
-
-
-    formData.append(
-        "file",
-        selectedDocument
-    );
-
-
-    setUploadLoading(
-        true
-    );
-
 
     try {
-        const response =
-            await fetch(
-                DOCUMENT_API.upload(
-                    spaceId
-                ),
-                {
-                    method:
-                        "POST",
+        const response = await materialsFetch(
+            DOCUMENT_API.list(spaceId)
+        );
 
-                    headers: {
-                        "Authorization":
-                            `Bearer ${token}`
-                    },
+        const documents = await response.json();
 
-                    body:
-                        formData
-                }
+        if (request !== materialsRequest) return;
+
+        if (!Array.isArray(documents)) {
+            throw new Error(
+                "Некорректный ответ API документов."
             );
+        }
 
+        const changed =
+            JSON.stringify(documents) !==
+            JSON.stringify(materialsDocuments);
+
+        materialsDocuments = documents;
 
         if (
-            response.status ===
-            401
+            showLoading ||
+            changed ||
+            materialsElement("materials-list").hidden
         ) {
-            clearMaterialsAuthData();
-
-            redirectMaterialsToLogin();
-
-            return;
+            renderDocuments();
         }
 
+    } catch (error) {
+        if (request !== materialsRequest) return;
 
-        const data =
-            await readMaterialsResponse(
-                response
-            );
+        if (failedUploads.size) {
+            renderDocuments();
 
-
-        if (!response.ok) {
             showUploadError(
-                getMaterialsErrorMessage(
-                    data,
-                    "Не удалось загрузить документ."
-                )
+                error.message ||
+                "Не удалось обновить список материалов."
             );
 
-            return;
+        } else if (
+            showLoading ||
+            !materialsDocuments.length
+        ) {
+            showMaterialsState(
+                "error",
+                error.message ||
+                "Не удалось загрузить материалы."
+            );
         }
-
-
-        clearSelectedDocument();
-
-
-        await loadDocuments();
-
-    } catch {
-        showUploadError(
-            "Не удалось подключиться к серверу."
-        );
 
     } finally {
-        setUploadLoading(
-            false
-        );
+        if (request === materialsRequest) {
+            scheduleMaterialsPoll();
+        }
     }
 }
 
 
-/* Права владельца */
+/* Загрузка оригинала */
 
-function configureUploadAccess(
-    course
+async function uploadDocument(
+    file = selectedDocument,
+    attemptId = null
 ) {
-    const uploadCard =
-        document.getElementById(
-            "materials-upload-card"
-        );
-
-    const currentUserId =
-        getMaterialsCurrentUserId();
-
-
-    if (!uploadCard) {
+    if (
+        !materialsOwner ||
+        !file ||
+        materialsUploading
+    ) {
         return;
     }
 
+    const id = attemptId ?? ++uploadAttemptId;
 
-    uploadCard.hidden =
-        course.owner_id !==
-        currentUserId;
+    const attempt = {
+        id,
+        file,
+        uploading: true,
+        error: ""
+    };
+
+    failedUploads.set(id, attempt);
+
+    materialsUploading = true;
+
+    showUploadError("");
+
+    if (attemptId === null) {
+        selectedDocument = null;
+        materialsElement("document-file").value = "";
+    }
+
+    renderSelectedDocument();
+    renderDocuments();
+
+    try {
+        const data = new FormData();
+
+        data.append("file", file);
+
+        const response = await materialsFetch(
+            DOCUMENT_API.list(getMaterialsSpaceId()),
+            {
+                method: "POST",
+                body: data
+            }
+        );
+
+        const saved = await response.json().catch(() => null);
+
+        if (saved?.id) {
+            materialsDocuments = [
+                saved,
+
+                ...materialsDocuments.filter(
+                    doc => String(doc.id) !== String(saved.id)
+                )
+            ];
+        }
+
+        failedUploads.delete(id);
+
+        if (materialsPageActive) {
+            await loadDocuments(false);
+        }
+
+    } catch (error) {
+        attempt.uploading = false;
+
+        attempt.error =
+            error.message ||
+            "Не удалось загрузить документ.";
+
+    } finally {
+        materialsUploading = false;
+
+        if (materialsPageActive) {
+            renderSelectedDocument();
+            renderDocuments();
+        }
+    }
+}
+
+
+/* Действия с документами */
+
+async function runMaterialAction(item, action) {
+    const id = String(item.id);
+
+    if (materialsBusy.has(id)) return;
+
+    materialsBusy.add(id);
+    materialsErrors.delete(id);
+
+    renderDocuments();
+
+    try {
+        await action();
+
+    } catch (error) {
+        materialsErrors.set(
+            id,
+            error.message ||
+            "Не удалось выполнить действие."
+        );
+
+    } finally {
+        materialsBusy.delete(id);
+
+        renderDocuments();
+    }
+}
+
+
+async function downloadMaterial(item) {
+    await runMaterialAction(item, async () => {
+        const response = await materialsFetch(
+            DOCUMENT_API.download(
+                getMaterialsSpaceId(),
+                item.id
+            )
+        );
+
+        const url = URL.createObjectURL(
+            await response.blob()
+        );
+
+        const link = document.createElement("a");
+
+        link.href = url;
+
+        link.download = (
+            item.source_name || "document"
+        ).split(/[\\/]/).pop();
+
+        document.body.append(link);
+
+        link.click();
+        link.remove();
+
+        setTimeout(
+            () => URL.revokeObjectURL(url),
+            30000
+        );
+    });
+}
+
+
+async function deleteMaterial(item) {
+    if (
+        !materialsOwner ||
+        isDocumentProcessing(item)
+    ) {
+        return;
+    }
+
+    if (
+        !window.confirm(
+            `Удалить документ «${item.source_name}»?`
+        )
+    ) {
+        return;
+    }
+
+    await runMaterialAction(item, async () => {
+        try {
+            await materialsFetch(
+                DOCUMENT_API.document(
+                    getMaterialsSpaceId(),
+                    item.id
+                ),
+                {
+                    method: "DELETE"
+                }
+            );
+
+            materialsDocuments = materialsDocuments.filter(
+                doc => String(doc.id) !== String(item.id)
+            );
+
+        } finally {
+            await loadDocuments(false);
+        }
+    });
 }
 
 
 /* Инициализация */
 
 function initMaterialsPage() {
-    const form =
-        document.getElementById(
-            "document-upload-form"
-        );
+    const input = materialsElement("document-file");
+    const zone = materialsElement("file-drop-zone");
 
-    const input =
-        document.getElementById(
-            "document-file"
-        );
-
-    const dropZone =
-        document.getElementById(
-            "file-drop-zone"
-        );
-
-    const removeButton =
-        document.getElementById(
-            "remove-selected-file"
-        );
-
-
-    if (
-        !form ||
-        !input ||
-        !dropZone
-    ) {
-        return;
-    }
-
+    materialsElement("materials-upload-card").hidden = true;
 
     renderSelectedDocument();
 
-
-    input.addEventListener(
-        "change",
-        () => {
-            setSelectedDocument(
-                input.files[0] ??
-                null
-            );
-        }
-    );
-
-
-    dropZone.addEventListener(
-        "dragover",
-        (event) => {
-            event.preventDefault();
-
-
-            dropZone.classList.add(
-                "drag-active"
-            );
-        }
-    );
-
-
-    dropZone.addEventListener(
-        "dragleave",
-        () => {
-            dropZone.classList.remove(
-                "drag-active"
-            );
-        }
-    );
-
-
-    dropZone.addEventListener(
-        "drop",
-        (event) => {
-            event.preventDefault();
-
-
-            dropZone.classList.remove(
-                "drag-active"
-            );
-
-
-            const file =
-                event.dataTransfer
-                    ?.files?.[0] ??
-                null;
-
-
-            setSelectedDocument(
-                file
-            );
-        }
-    );
-
-
-    if (removeButton) {
-        removeButton.addEventListener(
-            "click",
-            clearSelectedDocument
+    input.addEventListener("change", () => {
+        setSelectedDocument(
+            input.files[0] || null
         );
-    }
+    });
 
+    zone.addEventListener("dragover", event => {
+        event.preventDefault();
 
-    form.addEventListener(
-        "submit",
-        (event) => {
+        zone.classList.add("drag-active");
+    });
+
+    zone.addEventListener("dragleave", () => {
+        zone.classList.remove("drag-active");
+    });
+
+    zone.addEventListener("drop", event => {
+        event.preventDefault();
+
+        zone.classList.remove("drag-active");
+
+        setSelectedDocument(
+            event.dataTransfer?.files?.[0] || null
+        );
+    });
+
+    materialsElement("remove-selected-file")
+        .addEventListener("click", () => {
+            setSelectedDocument(null);
+        });
+
+    materialsElement("document-upload-form")
+        .addEventListener("submit", event => {
             event.preventDefault();
-
 
             uploadDocument();
-        }
-    );
-
+        });
 
     loadDocuments();
 }
 
 
-document.addEventListener(
-    "course:loaded",
-    (event) => {
-        configureUploadAccess(
-            event.detail
-        );
+document.addEventListener("course:loaded", event => {
+    const userId = localStorage.getItem("user_id");
+
+    materialsOwner =
+        Boolean(userId) &&
+        String(event.detail.owner_id) === userId;
+
+    materialsElement("materials-upload-card").hidden =
+        !materialsOwner;
+
+    renderSelectedDocument();
+
+    if (
+        materialsDocuments.length ||
+        failedUploads.size
+    ) {
+        renderDocuments();
     }
-);
+});
 
 
 document.addEventListener(
     "DOMContentLoaded",
     initMaterialsPage
 );
+
+
+window.addEventListener("pagehide", () => {
+    materialsPageActive = false;
+
+    clearTimeout(materialsPoll);
+
+    materialsRequest++;
+
+    failedUploads.clear();
+
+    selectedDocument = null;
+});
+
+
+window.addEventListener("pageshow", event => {
+    materialsPageActive = true;
+
+    if (event.persisted) {
+        materialsElement("document-file").value = "";
+
+        showUploadError("");
+
+        renderSelectedDocument();
+        renderDocuments();
+
+        loadDocuments(false);
+    }
+});
