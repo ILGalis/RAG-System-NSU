@@ -1,14 +1,14 @@
 import hashlib
 import logging
+import os
 import re
 import secrets
 import shutil
-import os
-from dotenv import load_dotenv
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, status,BackgroundTasks
+from dotenv import load_dotenv
+from fastapi import APIRouter, BackgroundTasks, Depends, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -16,9 +16,9 @@ from app.api.deps import get_current_user, get_db
 from app.core.error import AppError
 from app.core.ids import document_id_str, space_id_str
 from app.services.qdrant_cleanup import delete_document_points, delete_space_points
+from backend.core.email_verificator_bot import send_verification_email
 from backend.core.roles import resolve_role
 from backend.core.security import hash_password, verify_password
-from backend.core.email_verificator_bot import send_verification_email
 from backend.models import Document, RagSpace, User
 from backend.models.email_token import EmailVerificationToken
 from backend.models.session import Session as UserSession
@@ -29,6 +29,7 @@ from backend.schemas.auth import (
     UserOut,
     VerifyEmailRequest,
 )
+
 load_dotenv()
 REAL_SEND_EMAIL_BOOL = os.getenv("REAL_SEND_EMAIL", "false").lower() in ("true", "1", "yes")
 logger = logging.getLogger(__name__)
