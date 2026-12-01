@@ -3,10 +3,12 @@ import logging
 import re
 import secrets
 import shutil
+import os
+from dotenv import load_dotenv
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, status,BackgroundTasks
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -16,6 +18,7 @@ from app.core.ids import document_id_str, space_id_str
 from app.services.qdrant_cleanup import delete_document_points, delete_space_points
 from backend.core.roles import resolve_role
 from backend.core.security import hash_password, verify_password
+from backend.core.email_verificator_bot import send_verification_email
 from backend.models import Document, RagSpace, User
 from backend.models.email_token import EmailVerificationToken
 from backend.models.session import Session as UserSession
@@ -26,7 +29,8 @@ from backend.schemas.auth import (
     UserOut,
     VerifyEmailRequest,
 )
-
+load_dotenv()
+REAL_SEND_EMAIL_BOOL = os.getenv("REAL_SEND_EMAIL", "false").lower() in ("true", "1", "yes")
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -41,7 +45,8 @@ def _hash_token(raw: str) -> str:
 
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
-def register(data: RegisterRequest, db: Session = Depends(get_db)) -> dict:
+def register(data: RegisterRequest,background_tasks: BackgroundTasks
+             , db: Session = Depends(get_db)) -> dict:
     email = data.email.strip().lower()
     domain = email.split("@", 1)[1]
     if not NSU_DOMAIN_RE.match(domain):
@@ -83,8 +88,22 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)) -> dict:
     # TODO: заменить на реальную отправку письма через бота
     # 16.11 осталось подключить сюда бота + проверить
     # бот лежит в backend/core/email_verificator_bot.py
-    logger.info("[EMAIL VERIFICATION] %s: token=%s", email, raw_token)
-    print(f"[EMAIL VERIFICATION] {email}: code={raw_token}")
+    # раскомментил вывод в терминал для тестов, иначе у меня бот будт на несущ
+    # почты отправлять коды и возвращать ошибку
+    # UPD добавил проверку ФЛАГА из .env для тестов
+    if REAL_SEND_EMAIL_BOOL :
+        background_tasks.add_task(
+                    send_verification_email,
+                    email,
+                    raw_token,
+                )
+        
+    #запустить после подключения почты
+    #ОБЯЗАТЕЛЬНО ПОДНЯТЬ СЕРВАК
+    else: 
+        logger.info("[EMAIL VERIFICATION] %s: token=%s", email, raw_token)
+        print(f"[EMAIL VERIFICATION] {email}: code={raw_token}")
+
     return {
         "status": "pending_verification",
         "message": "Проверьте почту",

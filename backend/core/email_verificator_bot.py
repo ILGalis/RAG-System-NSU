@@ -29,7 +29,11 @@ async def send_verification_email(to_email: str, code: str) -> bool:
     msg["Subject"] = "Подтверждение почты"
     msg["From"] = f"RAG System Registration <{SMTP_FROM}>"
     msg["To"] = to_email
-    #севчику братику html немножко  gold gold 
+    #севчику братику html немножко
+    # вообще в планах тут сделать сообщение чуть красивее, мб попрошу С
+    # можно испортировать отдельный файлик с телом сообщения и туда забивать данные 
+    #  :)
+    #   gold gold 
     html = f"""
     <p>Здравствуйте!</p>
     <p>Ваш код подтверждения: <strong>{code}</strong></p>
@@ -60,4 +64,4 @@ if __name__ == "__main__":
     #try catch .env error
     print(f"HOST: {SMTP_HOST!r}, PORT: {SMTP_PORT!r}, USER: {SMTP_USER!r}, PASS_LEN: {len(SMTP_PASSWORD or '')}")
     logging.basicConfig(level=logging.INFO)
-    asyncio.run(send_verification_email("volodimir.filya2000@gmail.com", "123456"))
+    asyncio.run(send_verification_email("v.bobrovnikov@g.nsu.ru", "123456"))
