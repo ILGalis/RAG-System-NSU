@@ -9,7 +9,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import APIRouter, BackgroundTasks, Depends, status
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, get_db
@@ -227,6 +227,36 @@ def delete_me(
     for f_space_id, f_doc_id in foreign_docs:
         delete_document_points(space_id_str(f_space_id), document_id_str(f_doc_id))
 
+# вынести тело которое используется в цикле проверки на count_try
+# 
+"""def _body_of_invalidation_(
+        data: ResendVerificationRequest,
+        background_tasks: BackgroundTasks,
+        db: Session = Depends(get_db),
+)-> dict:
+    email = data.email.strip().lower()
+    user = db.scalar(select(User).where(User.email == email))
+    db.execute(
+            update(EmailVerificationToken)
+            .where(EmailVerificationToken.user_id == user.id)
+            .values(used_at=datetime.now(UTC))
+        )
+    
+        # Создаем новый
+        # создание токена в цикл после проверки попыток
+    raw_token = secrets.token_urlsafe(4)
+    db.add(
+                EmailVerificationToken(
+                    user_id=user.id,
+                    token_hash=_hash_token(raw_token),
+                    expires_at=datetime.now(UTC) + TOKEN_TTL,
+                )
+        )
+    db.commit()"""
+
+    
+    
+
 @router.post("/resend-verification")
 def resend_verification(
     data: ResendVerificationRequest,
@@ -243,20 +273,62 @@ def resend_verification(
     if user.is_email_verified:
         raise AppError(400, "already_verified", "Почта уже подтверждена")
 
-    # Инвалидируем все старые токены (чтобы не плодить валидные коды)
+    now = datetime.now(UTC)
+    
+    #Проверка лимитов
+    
+    #Проверка частоты (кд 60 секунд)
+    latest_token = db.scalar(
+        select(EmailVerificationToken)
+        .where(EmailVerificationToken.user_id == user.id)
+        .order_by(EmailVerificationToken.created_at.desc())
+    )
+    
+    if latest_token:
+        created_at = latest_token.created_at
+        # На случай, если БД вернула naive datetime
+        if created_at.tzinfo is None:
+            created_at = created_at.replace(tzinfo=UTC)
+            
+        if now - created_at < timedelta(seconds=60):
+            raise AppError(
+                429, 
+                "too_many_requests", 
+                "Подождите 60 секунд перед повторной отправкой"
+            )
+
+    #Проверка на количество попыток (макс 3 в час)
+    one_hour_ago = now - timedelta(hours=1)
+    attempts_in_hour = db.scalar(
+        select(func.count())
+        .select_from(EmailVerificationToken)
+        .where(
+            EmailVerificationToken.user_id == user.id,
+            EmailVerificationToken.created_at >= one_hour_ago
+        )
+    )
+    
+    if attempts_in_hour >= 3:
+        raise AppError(
+            429, 
+            "too_many_requests", 
+            "Превышен лимит запросов на отправку кода. Попробуйте позже."
+        )
+
+    # Если проверки пройдены, только ТЕПЕРЬ инвалидируем старые токены
     db.execute(
         update(EmailVerificationToken)
         .where(EmailVerificationToken.user_id == user.id)
-        .values(used_at=datetime.now(UTC))
+        .values(used_at=now)
     )
 
-    # Создаем новый
+    # Создаем новый токен
     raw_token = secrets.token_urlsafe(4)
     db.add(
         EmailVerificationToken(
             user_id=user.id,
             token_hash=_hash_token(raw_token),
-            expires_at=datetime.now(UTC) + TOKEN_TTL,
+            expires_at=now + TOKEN_TTL,
         )
     )
     db.commit()
