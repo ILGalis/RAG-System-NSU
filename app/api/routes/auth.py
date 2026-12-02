@@ -9,7 +9,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import APIRouter, BackgroundTasks, Depends, status
-from sqlalchemy import select,update 
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, get_db
@@ -26,9 +26,9 @@ from backend.schemas.auth import (
     DeleteAccountRequest,
     LoginRequest,
     RegisterRequest,
+    ResendVerificationRequest,
     UserOut,
     VerifyEmailRequest,
-    ResendVerificationRequest,
 )
 
 load_dotenv()

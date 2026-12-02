@@ -213,8 +213,8 @@ def test_download_as_member(client, make_user):
     doc = _upload(client, owner["headers"], sid, "doc.txt", TXT_BYTES).json()
 
     # Добавляем member в БД (имитация инвайта)
-    from tests.conftest import TestingSessionLocal
     from backend.models import SpaceMember
+    from tests.conftest import TestingSessionLocal
     with TestingSessionLocal() as db:
         db.add(SpaceMember(space_id=sid, user_id=member["user_id"], role="student"))
         db.commit()
