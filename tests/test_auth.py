@@ -303,3 +303,89 @@ def test_delete_me_cascades_spaces_and_documents(client, make_user):
 
     with TestingSessionLocal() as db:
         assert db.get(RagSpace, sid) is None
+
+
+def test_resend_verification_and_smtp_failure_recovery(client, monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    import app.api.routes.auth as auth_routes
+    from backend.models.email_token import EmailVerificationToken
+    from tests.conftest import TestingSessionLocal
+
+    sent_codes = []
+    call_count = {"n": 0}
+
+    def mock_send(to_email, code):
+        call_count["n"] += 1
+        if call_count["n"] == 1:
+            return False  # первая отправка "упала"
+        sent_codes.append(code)
+        return True
+
+    monkeypatch.setattr(auth_routes, "send_verification_email", mock_send)
+    monkeypatch.setattr(auth_routes, "REAL_SEND_EMAIL_BOOL", True)
+
+    payload = {
+        "email": "smtp_fail@g.nsu.ru",
+        "password": "strongpass123",
+        "first_name": "SMTP",
+        "last_name": "Fail",
+    }
+
+    # 1. Регистрация проходит, но письмо "не ушло"
+    assert client.post("/auth/register", json=payload).status_code == 201
+
+    # 2. Повторная регистрация → 409 email_taken
+    r = client.post("/auth/register", json=payload)
+    assert r.status_code == 409
+    assert r.json()["error"]["code"] == "email_taken"
+
+    # --- ХИТРОСТЬ: сдвигаем время создания токена в БД на 2 минуты назад ---
+    # Это нужно, чтобы обойти cooldown (60 секунд) в ручке resend-verification
+    with TestingSessionLocal() as db:
+        tokens = db.scalars(select(EmailVerificationToken)).all()
+        for t in tokens:
+            t.created_at = datetime.now(UTC) - timedelta(minutes=2)
+        db.commit()
+
+    # 3. Восстановление: шлем resend, SMTP работает, код перехвачен
+    r = client.post("/auth/resend-verification", json={"email": "smtp_fail@g.nsu.ru"})
+    assert r.status_code == 200
+    assert len(sent_codes) == 1
+    new_code = sent_codes[0]
+
+    # 4. Подтверждаем и логинимся
+    assert client.post("/auth/verify-email", json={"token": new_code}).status_code == 200
+    r = client.post("/auth/login", json={"email": "smtp_fail@g.nsu.ru", "password": "strongpass123"})
+    assert r.status_code == 200
+
+def test_resend_verification_rate_limit(client, monkeypatch):
+    import app.api.routes.auth as auth_routes
+
+    # Перехватываем отправку, чтобы просто сохранить код
+    sent_codes = []
+    def mock_send(to_email, code):
+        sent_codes.append(code)
+        return True
+    monkeypatch.setattr(auth_routes, "send_verification_email", mock_send)
+    monkeypatch.setattr(auth_routes, "REAL_SEND_EMAIL_BOOL", True)
+
+    payload = {
+        "email": "rate_limit@g.nsu.ru",
+        "password": "strongpass123",
+        "first_name": "Rate",
+        "last_name": "Limit",
+    }
+    # 1. Регистрация (создает первый токен)
+    assert client.post("/auth/register", json=payload).status_code == 201
+    first_code = sent_codes[0]
+
+    # 2. Пытаемся сделать resend сразу же (должно быть 429 из-за cooldown 60 сек)
+    r = client.post("/auth/resend-verification", json={"email": "rate_limit@g.nsu.ru"})
+    assert r.status_code == 429
+    assert r.json()["error"]["code"] == "too_many_requests"
+
+    # 3. Убеждаемся, что старый код (first_code) не инвалидировался и работает!
+    # Если бы мы инвалидировали его до проверки, он бы вернул 400.
+    r = client.post("/auth/verify-email", json={"token": first_code})
+    assert r.status_code == 200
