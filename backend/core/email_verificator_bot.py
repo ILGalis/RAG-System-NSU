@@ -58,7 +58,7 @@ async def send_verification_email(to_email: str, code: str) -> bool:
 
         return False
 # rude test
-# тест падал с ошибкой подключения, вероятно менять почту на чето не @g.nsu.ru
+# тест не падает проходит отлично 1.12
 if __name__ == "__main__":
     import asyncio
     #try catch .env error

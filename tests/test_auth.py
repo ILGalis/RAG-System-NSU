@@ -303,3 +303,49 @@ def test_delete_me_cascades_spaces_and_documents(client, make_user):
 
     with TestingSessionLocal() as db:
         assert db.get(RagSpace, sid) is None
+
+
+def test_resend_verification_and_smtp_failure_recovery(client, monkeypatch):
+    import app.api.routes.auth as auth_routes
+
+    # Перехватываем отправку, чтобы:
+    #   - при первом вызове имитировать падение SMTP (False)
+    #   - при последующих — успех и захват кода
+    sent_codes = []
+    call_count = {"n": 0}
+
+    def mock_send(to_email, code):
+        call_count["n"] += 1
+        if call_count["n"] == 1:
+            return False  # первая отправка "упала"
+        sent_codes.append(code)
+        return True
+
+    monkeypatch.setattr(auth_routes, "send_verification_email", mock_send)
+    monkeypatch.setattr(auth_routes, "REAL_SEND_EMAIL_BOOL", True)
+
+    payload = {
+        "email": "smtp_fail@g.nsu.ru",
+        "password": "strongpass123",
+        "first_name": "SMTP",
+        "last_name": "Fail",
+    }
+
+    # 1. Регистрация проходит (юзер создан), но письмо "не ушло"
+    assert client.post("/auth/register", json=payload).status_code == 201
+
+    # 2. Повторная регистрация → 409 email_taken (юзер уже есть)
+    r = client.post("/auth/register", json=payload)
+    assert r.status_code == 409
+    assert r.json()["error"]["code"] == "email_taken"
+
+    # 3. Восстановление: шлем resend, теперь SMTP работает и код перехвачен
+    r = client.post("/auth/resend-verification", json={"email": "smtp_fail@g.nsu.ru"})
+    assert r.status_code == 200
+    assert len(sent_codes) == 1
+    new_code = sent_codes[0]
+
+    # 4. Подтверждаем и логинимся
+    assert client.post("/auth/verify-email", json={"token": new_code}).status_code == 200
+    r = client.post("/auth/login", json={"email": "smtp_fail@g.nsu.ru", "password": "strongpass123"})
+    assert r.status_code == 200

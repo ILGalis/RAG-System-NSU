@@ -9,7 +9,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import APIRouter, BackgroundTasks, Depends, status
-from sqlalchemy import select
+from sqlalchemy import select,update 
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, get_db
@@ -28,6 +28,7 @@ from backend.schemas.auth import (
     RegisterRequest,
     UserOut,
     VerifyEmailRequest,
+    ResendVerificationRequest,
 )
 
 load_dotenv()
@@ -44,6 +45,12 @@ SESSION_TTL = timedelta(days=7)
 def _hash_token(raw: str) -> str:
     return hashlib.sha256(raw.encode()).hexdigest()
 
+def _send_or_log_verification(email: str, raw_token: str, background_tasks: BackgroundTasks):
+    if REAL_SEND_EMAIL_BOOL:
+        background_tasks.add_task(send_verification_email, email, raw_token)
+    else:
+        logger.info("[EMAIL VERIFICATION] %s: token=%s", email, raw_token)
+        print(f"[EMAIL VERIFICATION] {email}: code={raw_token}")
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 def register(data: RegisterRequest,background_tasks: BackgroundTasks
@@ -92,18 +99,7 @@ def register(data: RegisterRequest,background_tasks: BackgroundTasks
     # раскомментил вывод в терминал для тестов, иначе у меня бот будт на несущ
     # почты отправлять коды и возвращать ошибку
     # UPD добавил проверку ФЛАГА из .env для тестов
-    if REAL_SEND_EMAIL_BOOL :
-        background_tasks.add_task(
-                    send_verification_email,
-                    email,
-                    raw_token,
-                )
-        
-    #запустить после подключения почты
-    #ОБЯЗАТЕЛЬНО ПОДНЯТЬ СЕРВАК
-    else: 
-        logger.info("[EMAIL VERIFICATION] %s: token=%s", email, raw_token)
-        print(f"[EMAIL VERIFICATION] {email}: code={raw_token}")
+    _send_or_log_verification(email, raw_token, background_tasks)
 
     return {
         "status": "pending_verification",
@@ -230,3 +226,40 @@ def delete_me(
 
     for f_space_id, f_doc_id in foreign_docs:
         delete_document_points(space_id_str(f_space_id), document_id_str(f_doc_id))
+
+@router.post("/resend-verification")
+def resend_verification(
+    data: ResendVerificationRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+) -> dict:
+    email = data.email.strip().lower()
+    user = db.scalar(select(User).where(User.email == email))
+    
+    # Не палим, зарегистрирован ли email
+    if not user:
+        return {"status": "pending_verification", "message": "Если почта существует, код отправлен"}
+    
+    if user.is_email_verified:
+        raise AppError(400, "already_verified", "Почта уже подтверждена")
+
+    # Инвалидируем все старые токены (чтобы не плодить валидные коды)
+    db.execute(
+        update(EmailVerificationToken)
+        .where(EmailVerificationToken.user_id == user.id)
+        .values(used_at=datetime.now(UTC))
+    )
+
+    # Создаем новый
+    raw_token = secrets.token_urlsafe(4)
+    db.add(
+        EmailVerificationToken(
+            user_id=user.id,
+            token_hash=_hash_token(raw_token),
+            expires_at=datetime.now(UTC) + TOKEN_TTL,
+        )
+    )
+    db.commit()
+
+    _send_or_log_verification(email, raw_token, background_tasks)
+    return {"status": "pending_verification", "message": "Код отправлен повторно"}
