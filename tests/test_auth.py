@@ -3,7 +3,6 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from tests.conftest import TestingSessionLocal
 from sqlalchemy import select
 
 from backend.models import RagSpace, User
