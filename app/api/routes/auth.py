@@ -1,19 +1,22 @@
 import hashlib
 import logging
+import os
 import re
 import secrets
 import shutil
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, status
-from sqlalchemy import select
+from dotenv import load_dotenv
+from fastapi import APIRouter, BackgroundTasks, Depends, status
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, get_db
 from app.core.error import AppError
 from app.core.ids import document_id_str, space_id_str
 from app.services.qdrant_cleanup import delete_document_points, delete_space_points
+from backend.core.email_verificator_bot import send_verification_email
 from backend.core.roles import resolve_role
 from backend.core.security import hash_password, verify_password
 from backend.models import Document, RagSpace, User
@@ -23,10 +26,13 @@ from backend.schemas.auth import (
     DeleteAccountRequest,
     LoginRequest,
     RegisterRequest,
+    ResendVerificationRequest,
     UserOut,
     VerifyEmailRequest,
 )
 
+load_dotenv()
+REAL_SEND_EMAIL_BOOL = os.getenv("REAL_SEND_EMAIL", "false").lower() in ("true", "1", "yes")
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -39,9 +45,16 @@ SESSION_TTL = timedelta(days=7)
 def _hash_token(raw: str) -> str:
     return hashlib.sha256(raw.encode()).hexdigest()
 
+def _send_or_log_verification(email: str, raw_token: str, background_tasks: BackgroundTasks):
+    if REAL_SEND_EMAIL_BOOL:
+        background_tasks.add_task(send_verification_email, email, raw_token)
+    else:
+        logger.info("[EMAIL VERIFICATION] %s: token=%s", email, raw_token)
+        print(f"[EMAIL VERIFICATION] {email}: code={raw_token}")
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
-def register(data: RegisterRequest, db: Session = Depends(get_db)) -> dict:
+def register(data: RegisterRequest,background_tasks: BackgroundTasks
+             , db: Session = Depends(get_db)) -> dict:
     email = data.email.strip().lower()
     domain = email.split("@", 1)[1]
     if not NSU_DOMAIN_RE.match(domain):
@@ -83,8 +96,11 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)) -> dict:
     # TODO: заменить на реальную отправку письма через бота
     # 16.11 осталось подключить сюда бота + проверить
     # бот лежит в backend/core/email_verificator_bot.py
-    logger.info("[EMAIL VERIFICATION] %s: token=%s", email, raw_token)
-    print(f"[EMAIL VERIFICATION] {email}: code={raw_token}")
+    # раскомментил вывод в терминал для тестов, иначе у меня бот будт на несущ
+    # почты отправлять коды и возвращать ошибку
+    # UPD добавил проверку ФЛАГА из .env для тестов
+    _send_or_log_verification(email, raw_token, background_tasks)
+
     return {
         "status": "pending_verification",
         "message": "Проверьте почту",
@@ -210,3 +226,111 @@ def delete_me(
 
     for f_space_id, f_doc_id in foreign_docs:
         delete_document_points(space_id_str(f_space_id), document_id_str(f_doc_id))
+
+# вынести тело которое используется в цикле проверки на count_try
+# 
+"""def _body_of_invalidation_(
+        data: ResendVerificationRequest,
+        background_tasks: BackgroundTasks,
+        db: Session = Depends(get_db),
+)-> dict:
+    email = data.email.strip().lower()
+    user = db.scalar(select(User).where(User.email == email))
+    db.execute(
+            update(EmailVerificationToken)
+            .where(EmailVerificationToken.user_id == user.id)
+            .values(used_at=datetime.now(UTC))
+        )
+    
+        # Создаем новый
+        # создание токена в цикл после проверки попыток
+    raw_token = secrets.token_urlsafe(4)
+    db.add(
+                EmailVerificationToken(
+                    user_id=user.id,
+                    token_hash=_hash_token(raw_token),
+                    expires_at=datetime.now(UTC) + TOKEN_TTL,
+                )
+        )
+    db.commit()"""
+
+    
+    
+
+@router.post("/resend-verification")
+def resend_verification(
+    data: ResendVerificationRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+) -> dict:
+    email = data.email.strip().lower()
+    user = db.scalar(select(User).where(User.email == email).with_for_update())
+    
+    # Не палим, зарегистрирован ли email
+    if not user:
+        return {"status": "pending_verification", "message": "Если почта существует, код отправлен"}
+    
+    if user.is_email_verified:
+        raise AppError(400, "already_verified", "Почта уже подтверждена")
+
+    now = datetime.now(UTC)
+    
+    #Проверка лимитов
+    
+    #Проверка частоты (кд 60 секунд)
+    latest_token = db.scalar(
+        select(EmailVerificationToken)
+        .where(EmailVerificationToken.user_id == user.id)
+        .order_by(EmailVerificationToken.created_at.desc())
+    )
+    if latest_token:
+        created_at = latest_token.created_at
+        # На случай, если БД вернула naive datetime
+        if created_at.tzinfo is None:
+            created_at = created_at.replace(tzinfo=UTC)
+            
+        if now - created_at < timedelta(seconds=60):
+            raise AppError(
+                429, 
+                "too_many_requests", 
+                "Подождите 60 секунд перед повторной отправкой"
+            )
+
+    #Проверка на количество попыток (макс 3 в час)
+    one_hour_ago = now - timedelta(hours=1)
+    attempts_in_hour = db.scalar(
+        select(func.count())
+        .select_from(EmailVerificationToken)
+        .where(
+            EmailVerificationToken.user_id == user.id,
+            EmailVerificationToken.created_at >= one_hour_ago
+        )
+    )
+    
+    if attempts_in_hour >= 3:
+        raise AppError(
+            429, 
+            "too_many_requests", 
+            "Превышен лимит запросов на отправку кода. Попробуйте позже."
+        )
+
+    # Если проверки пройдены, только ТЕПЕРЬ инвалидируем старые токены
+    db.execute(
+        update(EmailVerificationToken)
+        .where(EmailVerificationToken.user_id == user.id)
+        .values(used_at=now)
+    )
+
+    # Создаем новый токен
+    raw_token = secrets.token_urlsafe(4)
+    db.add(
+        EmailVerificationToken(
+            user_id=user.id,
+            token_hash=_hash_token(raw_token),
+            expires_at=now + TOKEN_TTL,
+        )
+    )
+    db.commit()
+
+    _send_or_log_verification(email, raw_token, background_tasks)
+    return {"status": "pending_verification", "message": "Код отправлен повторно"}
