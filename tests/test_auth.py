@@ -3,6 +3,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
+from tests.conftest import TestingSessionLocal
 from sqlalchemy import select
 
 from backend.models import RagSpace, User
@@ -389,3 +390,54 @@ def test_resend_verification_rate_limit(client, monkeypatch):
     # Если бы мы инвалидировали его до проверки, он бы вернул 400.
     r = client.post("/auth/verify-email", json={"token": first_code})
     assert r.status_code == 200
+import concurrent.futures
+
+
+def test_resend_verification_concurrent(client, monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    import app.api.routes.auth as auth_routes
+    from backend.models.email_token import EmailVerificationToken
+    from tests.conftest import TestingSessionLocal
+
+    # 1. Мокаем отправку, чтобы не спамить реально
+    sent_codes = []
+    def mock_send(to_email, code):
+        sent_codes.append(code)
+        return True
+    monkeypatch.setattr(auth_routes, "send_verification_email", mock_send)
+    monkeypatch.setattr(auth_routes, "REAL_SEND_EMAIL_BOOL", True)
+
+    # 2. Создаем пользователя
+    payload = {
+        "email": "race_condition@g.nsu.ru",
+        "password": "strongpass123",
+        "first_name": "Race",
+        "last_name": "Condition",
+    }
+    assert client.post("/auth/register", json=payload).status_code == 201
+    sent_codes.clear()
+
+    # 3. Обходим кулдаун 60 секунд, сдвигая время первого токена назад
+    with TestingSessionLocal() as db:
+        tokens = db.scalars(select(EmailVerificationToken)).all()
+        for t in tokens:
+            t.created_at = datetime.now(UTC) - timedelta(minutes=2)
+        db.commit()
+
+    # 4. Запускаем 5 запросов параллельно
+    def hit_resend():
+        return client.post("/auth/resend-verification", json={"email": "race_condition@g.nsu.ru"})
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
+        results = list(executor.map(lambda _: hit_resend(), range(5)))
+
+    # 5. Проверяем результаты
+    statuses = [r.status_code for r in results]
+    
+    # Должен быть ровно один успешный (200) и четыре заблокированных (429)
+    assert statuses.count(200) == 1, f"Ожидался 1 успешный запрос, получено: {statuses}"
+    assert statuses.count(429) == 4, f"Ожидалось 4 отбитых запроса, получено: {statuses}"
+    
+    # Убеждаемся, что успешный запрос сгенерировал ровно один код
+    assert len(sent_codes) == 1

@@ -264,7 +264,7 @@ def resend_verification(
     db: Session = Depends(get_db),
 ) -> dict:
     email = data.email.strip().lower()
-    user = db.scalar(select(User).where(User.email == email))
+    user = db.scalar(select(User).where(User.email == email).with_for_update())
     
     # Не палим, зарегистрирован ли email
     if not user:
@@ -283,7 +283,6 @@ def resend_verification(
         .where(EmailVerificationToken.user_id == user.id)
         .order_by(EmailVerificationToken.created_at.desc())
     )
-    
     if latest_token:
         created_at = latest_token.created_at
         # На случай, если БД вернула naive datetime
