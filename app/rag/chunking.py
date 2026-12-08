@@ -104,7 +104,10 @@ def chunk_document(
                     page_numbers=pages,
                     start_char=chunk_start,
                     end_char=chunk_end,
-                    metadata={"file_type": document.file_type},
+                    metadata={
+                        "file_type": document.file_type,
+                        **({"reference_kind": "slide"} if document.file_type == "pptx" else {}),
+                    },
                 )
             )
 

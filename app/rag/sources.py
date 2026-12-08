@@ -29,6 +29,7 @@ class AnswerSource:
     quote_start_char: int | None = None
     quote_end_char: int | None = None
     supporting_quotes: tuple[SourceQuote, ...] = ()
+    reference_kind: str | None = None
 
     @property
     def chunk_id(self) -> str:
@@ -97,6 +98,9 @@ def make_source(
         ref, hit.point_id, hit.document_id, chunk.source_name,
         tuple(chunk.page_numbers), chunk.start_char, chunk.end_char,
         chunk.text[start:end], absolute_start, absolute_end, additional,
+        "slide" if chunk.metadata.get("reference_kind") == "slide" else (
+            "page" if chunk.page_numbers else None
+        ),
     )
 
 

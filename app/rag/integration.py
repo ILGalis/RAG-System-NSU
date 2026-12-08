@@ -8,7 +8,9 @@ from app.rag.chunking import chunk_document
 from app.rag.embeddings import EmbeddingBackend, EmbeddingError, embed_chunks
 from app.rag.llm import LLMError, LLMProvider, LLMRateLimit, LLMTimeout
 from app.rag.parsers.docx import DOCXParser
+from app.rag.parsers.markdown import MarkdownParser
 from app.rag.parsers.pdf import PDFParser
+from app.rag.parsers.pptx import PPTXParser
 from app.rag.parsers.txt import TXTParser
 from app.rag.reranking import CrossEncoderReranker
 from app.rag.retrieval import RetrievalError, Retriever
@@ -55,7 +57,10 @@ class RAGApplication:
         if not isinstance(path, (str, Path)) or not str(path).strip():
             raise RAGOperationError("invalid_input", "Document path is required")
         path = Path(path)
-        parsers = {".pdf": PDFParser, ".docx": DOCXParser, ".txt": TXTParser}
+        parsers = {
+            ".pdf": PDFParser, ".docx": DOCXParser, ".txt": TXTParser,
+            ".pptx": PPTXParser, ".md": MarkdownParser,
+        }
         if path.suffix.lower() not in parsers:
             raise RAGOperationError("unsupported_format", "Unsupported document format")
         try:
