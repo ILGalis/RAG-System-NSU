@@ -2,7 +2,8 @@ import hashlib
 from collections.abc import Callable, Generator
 from datetime import UTC, datetime
 
-from fastapi import Depends, Header
+from fastapi import Depends
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -10,6 +11,8 @@ from app.core.error import AppError
 from backend.db.connection import SessionLocal
 from backend.models import RagSpace, SpaceMember, User
 from backend.models.session import Session as UserSession
+
+security = HTTPBearer(auto_error=False)
 
 
 def get_db() -> Generator[Session]:
@@ -25,13 +28,13 @@ def _hash_token(raw: str) -> str:
 
 
 def get_current_user(
-    authorization: str | None = Header(default=None),
+    credentials: HTTPAuthorizationCredentials | None = Depends(security),
     db: Session = Depends(get_db),
 ) -> User:
-    if not authorization or not authorization.startswith("Bearer "):
+    if credentials is None:
         raise AppError(401, "not_authenticated", "Требуется авторизация")
 
-    raw_token = authorization.removeprefix("Bearer ").strip()
+    raw_token = credentials.credentials
     session = db.scalar(
         select(UserSession).where(UserSession.token_hash == _hash_token(raw_token))
     )
@@ -104,6 +107,7 @@ def require_space_owner(space: RagSpace, user: User) -> None:
             "not_owner",
             "Только владелец может изменять пространство",
         )
+
 
 def require_space_member(db: Session, space: RagSpace, user: User) -> None:
     """Пускает только владельца или участника (без учета public-доступа)."""
