@@ -14,6 +14,7 @@ router = APIRouter(tags=["query"])
 class QueryRequest(BaseModel):
     question: str
 
+@router.post("/spaces/{space_id}/ask")
 @router.post("/spaces/{space_id}/query")
 def ask_question(
     space_id: int,
