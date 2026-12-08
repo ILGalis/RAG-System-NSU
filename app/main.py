@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from sqlalchemy import text
 
-from app.api.routes import auth, document, invitations, members, spaces
+from app.api.routes import auth, document, invitations, members, query, spaces
 from app.core.error import register_error_handlers
 from backend.db.connection import engine
 
@@ -17,6 +17,7 @@ app.include_router(auth.router)
 app.include_router(document.router)
 app.include_router(members.router)
 app.include_router(invitations.router)
+app.include_router(query.router)
 
 
 @app.get("/health")

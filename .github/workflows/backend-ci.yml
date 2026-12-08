@@ -55,4 +55,5 @@ jobs:
         SMTP_FROM: test@example.com
       run: |
         pytest tests/test_auth.py tests/test_space.py tests/test_user_db.py \
-               tests/test_member.py tests/test_invistigation.py tests/test_documents.py -q
+               tests/test_member.py tests/test_invistigation.py tests/test_documents.py \
+               tests/test_isolation.py -q
