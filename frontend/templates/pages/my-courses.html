@@ -1,58 +1,31 @@
 <!DOCTYPE html>
 <html lang="ru">
-
 <head>
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Мои курсы — NSU RAG</title>
 
-    <link
-        rel="stylesheet"
-        href="/static/css/tokens.css"
-    >
+    <link rel="stylesheet" href="/static/css/tokens.css">
+    <link rel="stylesheet" href="/static/css/base.css">
+    <link rel="stylesheet" href="/static/css/layout.css">
+    <link rel="stylesheet" href="/static/css/components/sidebar.css">
+    <link rel="stylesheet" href="/static/css/components/card.css">
+    <link rel="stylesheet" href="/static/css/components/form.css">
+    <link rel="stylesheet" href="/static/css/components/course-pages.css">
+    <link rel="stylesheet" href="/static/css/components/my-courses.css">
+    <link rel="stylesheet" href="/static/css/components/course-settings.css">
 
-    <link
-        rel="stylesheet"
-        href="/static/css/base.css"
-    >
-
-    <link
-        rel="stylesheet"
-        href="/static/css/layout.css"
-    >
-
-    <link
-        rel="stylesheet"
-        href="/static/css/components/sidebar.css"
-    >
-
-    <link
-        rel="stylesheet"
-        href="/static/css/components/card.css"
-    >
-
-    <script
-        src="/static/js/courses.js"
-        defer
-    ></script>
+    <script src="/static/js/my-courses.js" defer></script>
 </head>
 
-<body>
-
+<body class="my-courses-page">
 <div class="app-layout">
 
     <aside class="sidebar">
 
-        <a
-            href="courses.html"
-            class="sidebar-logo"
-        >
-            <span class="sidebar-logo-icon">
+        <a href="courses.html" class="sidebar-logo">
+            <span class="sidebar-logo-icon" aria-hidden="true">
                 <span></span>
                 <span></span>
                 <span></span>
@@ -62,88 +35,34 @@
             <span>NSU RAG</span>
         </a>
 
+        <nav class="sidebar-nav" aria-label="Основная навигация">
 
-        <nav class="sidebar-nav">
-
-            <a
-                href="courses.html"
-                class="sidebar-link"
-            >
-                <svg
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                >
-                    <rect
-                        x="3"
-                        y="3"
-                        width="7"
-                        height="7"
-                        rx="1"
-                    ></rect>
-
-                    <rect
-                        x="14"
-                        y="3"
-                        width="7"
-                        height="7"
-                        rx="1"
-                    ></rect>
-
-                    <rect
-                        x="3"
-                        y="14"
-                        width="7"
-                        height="7"
-                        rx="1"
-                    ></rect>
-
-                    <rect
-                        x="14"
-                        y="14"
-                        width="7"
-                        height="7"
-                        rx="1"
-                    ></rect>
+            <a href="courses.html" class="sidebar-link">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3" y="3" width="7" height="7" rx="1"/>
+                    <rect x="14" y="3" width="7" height="7" rx="1"/>
+                    <rect x="3" y="14" width="7" height="7" rx="1"/>
+                    <rect x="14" y="14" width="7" height="7" rx="1"/>
                 </svg>
 
                 <span>Все курсы</span>
             </a>
 
+            <a href="my-courses.html"
+               class="sidebar-link active"
+               aria-current="page">
 
-            <a
-                href="my-courses.html"
-                class="sidebar-link active"
-            >
-                <svg
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                >
-                    <path
-                        d="M12 3.5L14.7 8.97L20.74 9.85L16.37 14.11L17.4 20.13L12 17.29L6.6 20.13L7.63 14.11L3.26 9.85L9.3 8.97L12 3.5Z"
-                    ></path>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3.5L14.7 8.97L20.74 9.85L16.37 14.11L17.4 20.13L12 17.29L6.6 20.13L7.63 14.11L3.26 9.85L9.3 8.97L12 3.5Z"/>
                 </svg>
 
                 <span>Мои курсы</span>
             </a>
 
-
-            <a
-                href="profile.html"
-                class="sidebar-link"
-            >
-                <svg
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                >
-                    <circle
-                        cx="12"
-                        cy="8"
-                        r="4"
-                    ></circle>
-
-                    <path
-                        d="M4.5 21a7.5 7.5 0 0 1 15 0"
-                    ></path>
+            <a href="profile.html" class="sidebar-link">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4"/>
+                    <path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>
                 </svg>
 
                 <span>Профиль</span>
@@ -151,188 +70,145 @@
 
         </nav>
 
-
-        <div
-            class="sidebar-decoration"
-            aria-hidden="true"
-        >
+        <div class="sidebar-decoration" aria-hidden="true">
             <div class="sidebar-perch"></div>
             <div class="sidebar-owl"></div>
         </div>
 
     </aside>
 
-
     <main class="app-content">
 
         <header class="page-header">
 
             <div>
-
-                <h1>
-                    Мои курсы
-                </h1>
+                <h1>Мои курсы</h1>
 
                 <p>
                     Курсы, которыми вы владеете или в которых состоите
                 </p>
-
             </div>
 
+            <a id="create-course"
+               href="course-new.html"
+               class="primary-action">
 
-            <a
-                href="course-new.html"
-                class="primary-action"
-            >
-                <svg
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                >
-                    <path
-                        d="M12 5v14"
-                    ></path>
-
-                    <path
-                        d="M5 12h14"
-                    ></path>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14"/>
                 </svg>
 
                 Создать курс
             </a>
 
-        </header>
+            <button id="join-course"
+                    type="button"
+                    class="primary-action"
+                    hidden>
 
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round"
+                     aria-hidden="true">
+                    <path d="M12 5v14M5 12h14"/>
+                </svg>
 
-        <div class="my-courses-tabs">
-
-            <button
-                type="button"
-                class="my-courses-tab active"
-                data-tab="owned"
-            >
-                Владею
-
-                <span
-                    id="owned-count"
-                    class="course-count"
-                >
-                    0
-                </span>
+                Вступить в курс
             </button>
 
+        </header>
 
-            <button
-                type="button"
-                class="my-courses-tab"
-                data-tab="joined"
-            >
-                Состою
+        <div class="my-courses-toolbar">
 
-                <span
-                    id="joined-count"
-                    class="course-count"
-                >
-                    0
-                </span>
+            <div class="my-courses-tabs"
+                 role="group"
+                 aria-label="Тип списка курсов">
+
+                <button type="button"
+                        class="my-courses-tab active"
+                        data-tab="owned"
+                        aria-pressed="true">
+
+                    Владею
+
+                    <span id="owned-count"
+                          class="course-count">—</span>
+
+                </button>
+
+                <button type="button"
+                        class="my-courses-tab"
+                        data-tab="joined"
+                        aria-pressed="false">
+
+                    Состою
+
+                    <span id="joined-count"
+                          class="course-count">—</span>
+
+                </button>
+
+            </div>
+
+            <div class="course-search" id="my-search-wrapper">
+
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"/>
+                    <path d="m20 20-4-4"/>
+                </svg>
+
+                <input type="search"
+                       id="my-course-search"
+                       aria-label="Поиск по своим курсам"
+                       placeholder="Поиск по названию или факультету"
+                       autocomplete="off">
+
+            </div>
+
+        </div>
+
+        <div id="courses-status"
+             class="my-courses-status"
+             role="status"></div>
+
+        <div id="courses-error"
+             class="page-error"
+             role="alert"
+             hidden>
+
+            <p id="courses-error-message"></p>
+
+            <button type="button"
+                    id="courses-retry"
+                    class="secondary-action">
+
+                Повторить
             </button>
 
         </div>
 
+        <section id="my-courses-results"
+                 aria-label="Список курсов"
+                 aria-busy="true">
 
-        <p
-            id="courses-error"
-            class="page-error"
-        ></p>
+            <div id="my-courses-grid"
+                 class="course-grid"></div>
 
+            <div id="my-courses-empty"
+                 class="courses-empty"
+                 hidden>
 
-        <section
-            id="owned"
-            class="my-courses-content active"
-        >
+                <h2 id="empty-title"></h2>
 
-            <div
-                id="owned-grid"
-                class="course-grid"
-            ></div>
+                <p id="empty-description"></p>
 
+                <a id="browse-courses"
+                   href="courses.html"
+                   hidden>
 
-            <div
-                id="owned-empty"
-                class="courses-empty"
-                hidden
-            >
-
-                <div class="courses-empty-icon">
-
-                    <svg
-                        viewBox="0 0 24 24"
-                        aria-hidden="true"
-                    >
-                        <path
-                            d="M12 5v14"
-                        ></path>
-
-                        <path
-                            d="M5 12h14"
-                        ></path>
-                    </svg>
-
-                </div>
-
-                <h2>
-                    У вас пока нет своих курсов
-                </h2>
-
-                <p>
-                    Созданные вами курсы появятся здесь.
-                </p>
-
-            </div>
-
-        </section>
-
-
-        <section
-            id="joined"
-            class="my-courses-content"
-        >
-
-            <div
-                id="joined-grid"
-                class="course-grid"
-            ></div>
-
-
-            <div
-                id="joined-empty"
-                class="courses-empty"
-                hidden
-            >
-
-                <div class="courses-empty-icon">
-
-                    <svg
-                        viewBox="0 0 24 24"
-                        aria-hidden="true"
-                    >
-                        <path
-                            d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"
-                        ></path>
-
-                        <path
-                            d="M4 5.5v16"
-                        ></path>
-                    </svg>
-
-                </div>
-
-                <h2>
-                    Нет курсов
-                </h2>
-
-                <p>
-                    Курсы, в которых вы состоите, появятся здесь.
-                </p>
+                    Перейти ко всем курсам
+                </a>
 
             </div>
 
@@ -342,6 +218,86 @@
 
 </div>
 
-</body>
+<dialog id="join-course-dialog"
+        class="course-settings-dialog join-course-dialog"
+        aria-labelledby="join-course-title">
 
+    <header class="settings-header">
+
+        <h2 id="join-course-title">
+            Вступление в курс
+        </h2>
+
+        <button id="join-close"
+                type="button"
+                class="settings-close"
+                aria-label="Закрыть">
+
+            ×
+        </button>
+
+    </header>
+
+    <p class="settings-description">
+        Введите код приглашения, который вам передал владелец курса.
+    </p>
+
+    <form id="join-course-form" novalidate>
+
+        <div class="form-field">
+
+            <label for="invitation-code">
+                Код приглашения
+            </label>
+
+            <input id="invitation-code"
+                   name="code"
+                   type="text"
+                   placeholder="Введите код"
+                   autocomplete="off"
+                   autocapitalize="none"
+                   spellcheck="false"
+                   aria-describedby="invitation-code-error"
+                   required>
+
+            <p id="invitation-code-error"
+               class="form-error"
+               role="alert"
+               hidden></p>
+
+        </div>
+
+        <p id="join-error"
+           class="form-error settings-error"
+           role="alert"
+           hidden></p>
+
+        <p id="join-status"
+           class="settings-status"
+           role="status"
+           hidden></p>
+
+        <div class="settings-actions">
+
+            <button id="join-cancel"
+                    type="button"
+                    class="settings-secondary">
+
+                Отмена
+            </button>
+
+            <button id="join-submit"
+                    type="submit"
+                    class="settings-primary">
+
+                Вступить
+            </button>
+
+        </div>
+
+    </form>
+
+</dialog>
+
+</body>
 </html>

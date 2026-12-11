@@ -1,0 +1,385 @@
+
+.members-page {
+    min-height: 0;
+}
+
+.members-page .members-content {
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+
+    padding: 12px 4px 32px 0;
+
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    scrollbar-width: thin;
+    scrollbar-color: #c6d1c2 transparent;
+}
+
+.members-page .members-content[hidden],
+.members-page [hidden],
+.invitation-dialog [hidden],
+.members-confirm-dialog [hidden] {
+    display: none !important;
+}
+
+
+/* Разделы страницы */
+
+.members-section {
+    width: 100%;
+}
+
+.members-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+
+    margin-bottom: 16px;
+}
+
+.members-section-header h2 {
+    margin: 0;
+
+    color: var(--color-text);
+
+    font-size: 23px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.members-count {
+    margin-left: 5px;
+
+    color: var(--color-text-secondary);
+
+    font-size: 17px;
+    font-weight: 400;
+}
+
+.invitations-section {
+    margin-top: 38px;
+}
+
+
+/* Основная кнопка */
+
+.members-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    gap: 9px;
+
+    min-height: 44px;
+    padding: 11px 18px;
+
+    border: 0;
+    border-radius: 8px;
+
+    background: var(--color-primary);
+    color: #ffffff;
+
+    font: inherit;
+    font-size: 15px;
+    font-weight: 500;
+
+    cursor: pointer;
+
+    transition: background .15s ease;
+}
+
+.members-primary svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+.members-primary:not(:disabled):hover {
+    background: var(--color-primary-hover);
+}
+
+
+/* Списки */
+
+.members-list {
+    width: 100%;
+}
+
+.members-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+
+    min-height: 76px;
+    padding: 16px 4px 16px 0;
+
+    box-sizing: border-box;
+
+    border-bottom: 1px solid #e5e9e2;
+}
+
+.members-row-info {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    flex: 1;
+    min-width: 0;
+
+    overflow-wrap: anywhere;
+}
+
+.members-row-info strong {
+    color: var(--color-text);
+
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+.members-muted {
+    color: var(--color-text-secondary);
+
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.members-owner {
+    color: var(--color-primary-hover);
+
+    font-size: 14px;
+    font-weight: 500;
+}
+
+
+/* Удаление и отзыв */
+
+.members-danger-action,
+.members-text-button {
+    flex-shrink: 0;
+
+    padding: 8px 4px;
+
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+
+    cursor: pointer;
+}
+
+.members-danger-action {
+    color: var(--color-error, #b42318);
+}
+
+.members-text-button {
+    color: var(--color-primary-hover);
+}
+
+.members-danger-action:not(:disabled):hover,
+.members-text-button:not(:disabled):hover {
+    text-decoration: underline;
+}
+
+.members-page button:disabled {
+    opacity: .55;
+    cursor: default;
+}
+
+.members-page button:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 3px;
+}
+
+
+/* Пустые состояния */
+
+.members-empty {
+    margin: 0;
+    padding: 22px 0;
+
+    color: var(--color-text-secondary);
+
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+
+/* Загрузка */
+
+.members-status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    margin: 16px 0;
+
+    color: var(--color-text-secondary);
+
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+#members-loading::before,
+#invitations-loading::before {
+    content: "";
+
+    width: 14px;
+    height: 14px;
+
+    flex-shrink: 0;
+
+    border: 2px solid #dce7d8;
+    border-top-color: var(--color-primary);
+    border-radius: 50%;
+
+    animation: members-spin .8s linear infinite;
+}
+
+@keyframes members-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+
+/* Ошибки */
+
+.members-error {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+
+    margin-bottom: 20px;
+    padding: 13px 16px;
+
+    border: 1px solid #e7caca;
+    border-radius: 8px;
+
+    background: #fff8f7;
+    color: var(--color-error, #b42318);
+
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+
+/* Диалог приглашения */
+
+.invitation-dialog,
+.members-confirm-dialog {
+    width: min(500px, calc(100% - 32px));
+}
+
+.invitation-dialog .settings-header,
+.members-confirm-dialog .settings-header {
+    margin-bottom: 18px;
+}
+
+.invitation-dialog .invitation-code-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.invitation-dialog .invitation-code-row input {
+    flex: 1;
+    min-width: 0;
+
+    font-family: monospace;
+    font-size: 17px;
+}
+
+.invitation-dialog .invitation-code-row button {
+    flex-shrink: 0;
+}
+
+.invitation-dialog .invitation-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+
+    margin-top: 18px;
+
+    color: var(--color-text-secondary);
+}
+
+.invitation-dialog .invitation-notice svg {
+    width: 19px;
+    height: 19px;
+
+    margin-top: 2px;
+
+    flex-shrink: 0;
+}
+
+.invitation-dialog .invitation-notice p {
+    margin: 0;
+
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+
+/* Адаптация */
+
+@media (max-width: 900px) {
+    .members-section-header h2 {
+        font-size: 21px;
+    }
+}
+
+@media (max-width: 600px) {
+    .members-section-header {
+        align-items: flex-start;
+    }
+
+    .members-section-header h2 {
+        font-size: 20px;
+    }
+
+    .members-row {
+        gap: 12px;
+    }
+
+    .members-row-info strong {
+        font-size: 16px;
+    }
+
+    .members-muted {
+        font-size: 13px;
+    }
+
+    .members-primary {
+        font-size: 14px;
+    }
+
+    .invitation-dialog .invitation-code-row {
+        flex-wrap: wrap;
+    }
+
+    .invitation-dialog .invitation-code-row input {
+        flex-basis: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .members-primary {
+        transition: none;
+    }
+
+    #members-loading::before,
+    #invitations-loading::before {
+        animation: none;
+    }
+}

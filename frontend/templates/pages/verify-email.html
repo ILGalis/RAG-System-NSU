@@ -3,137 +3,203 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Подтверждение почты — NSU RAG</title>
 
-    <link
-        rel="stylesheet"
-        href="/static/css/tokens.css"
-    >
-    <link
-        rel="stylesheet"
-        href="/static/css/base.css"
-    >
-    <link
-        rel="stylesheet"
-        href="/static/css/components/form.css"
-    >
+    <link rel="stylesheet" href="/static/css/tokens.css">
+    <link rel="stylesheet" href="/static/css/base.css">
+    <link rel="stylesheet" href="/static/css/components/form.css">
+    <link rel="stylesheet" href="/static/css/components/verify-email.css">
 
-    <script
-        src="/static/js/auth.js"
-        defer
-    ></script>
+    <script src="/static/js/auth.js" defer></script>
 </head>
 
 <body>
 
-<main class="auth-page">
+    <main class="auth-page">
 
-    <section class="auth-info">
+        <section class="auth-info">
 
-        <div class="auth-logo">
-            <div class="logo-icon">
-                <span></span>
-                <span></span>
-                <span></span>
-                <span></span>
+            <div class="auth-logo">
+
+                <div class="logo-icon">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+
+                <span>NSU RAG</span>
+
             </div>
 
-            <span>NSU RAG</span>
-        </div>
+            <div class="auth-info-content">
 
-        <div class="auth-info-content">
+                <h1>
+                    Учебные материалы<br>
+                    и AI-помощник в<br>
+                    одном месте
+                </h1>
 
-            <h1>
-                Учебные материалы<br>
-                и AI-помощник в одном<br>
-                месте
-            </h1>
-
-            <p>
-                Получайте точные ответы на основе материалов ваших курсов.
-                Загружайте документы, задавайте вопросы и учитесь эффективнее.
-            </p>
-
-        </div>
-
-    </section>
-
-    <section class="auth-form-section">
-
-        <div class="auth-form-container verify-container">
-
-            <a
-                href="register.html"
-                class="auth-back-link"
-            >
-                <svg
-                    class="auth-back-icon"
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                >
-                    <path d="M15 18L9 12L15 6"></path>
-                </svg>
-
-                <span>Вернуться к регистрации</span>
-            </a>
-
-            <div class="verify-content">
-
-                <h2>Подтверждение почты</h2>
-
-                <p class="auth-description verify-description">
-                    Введите код подтверждения из письма,
-                    отправленного на вашу университетскую почту.
+                <p>
+                    Получайте точные ответы на основе материалов ваших курсов.
+                    Загружайте документы, задавайте вопросы и учитесь эффективнее.
                 </p>
 
-                <form
-                    id="verify-form"
-                    class="auth-form"
+            </div>
+
+        </section>
+
+        <section class="auth-form-section">
+
+            <div class="auth-form-container verify-container">
+
+                <a
+                    href="login.html"
+                    class="auth-back-link"
                 >
 
-                    <div class="form-field">
+                    <svg
+                        class="auth-back-icon"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                    >
+                        <path d="M15 18L9 12L15 6"></path>
+                    </svg>
 
-                        <label for="token">
-                            Код подтверждения
-                        </label>
+                    <span>Вернуться ко входу</span>
 
-                        <input
-                            type="text"
-                            id="token"
-                            name="token"
-                            placeholder="Введите код из письма"
-                            autocomplete="one-time-code"
-                            required
+                </a>
+
+                <div class="verify-content">
+
+                    <h2>Подтверждение почты</h2>
+
+                    <p class="auth-description verify-description">
+
+                        <span id="verify-description-text">
+                            Введите код подтверждения из письма,
+                            отправленного на вашу университетскую почту.
+                        </span>
+
+                        <strong
+                            id="verify-email-address"
+                            class="verify-email-address"
+                            hidden
+                        ></strong>
+
+                    </p>
+
+                    <form
+                        id="verify-form"
+                        class="auth-form"
+                        method="post"
+                    >
+
+                        <div class="form-field">
+
+                            <label for="token">
+                                Код подтверждения
+                            </label>
+
+                            <input
+                                type="text"
+                                id="token"
+                                name="token"
+                                placeholder="Введите код из письма"
+                                autocomplete="one-time-code"
+                                autocapitalize="off"
+                                spellcheck="false"
+                                required
+                            >
+
+                        </div>
+
+                        <p
+                            id="form-error"
+                            class="form-error"
+                            role="alert"
+                            hidden
+                        ></p>
+
+                        <button
+                            type="submit"
+                            class="auth-button"
                         >
+                            Подтвердить почту
+                        </button>
+
+                    </form>
+
+                    <div class="verify-resend">
+
+                        <p class="verify-resend-title">
+                            Не пришло письмо?
+                        </p>
+
+                        <form
+                            id="resend-form"
+                            method="post"
+                        >
+
+                            <div
+                                id="resend-email-field"
+                                class="form-field verify-resend-email-field"
+                            >
+
+                                <label for="resend-email">
+                                    Университетская почта
+                                </label>
+
+                                <input
+                                    type="email"
+                                    id="resend-email"
+                                    name="email"
+                                    placeholder="you@g.nsu.ru"
+                                    autocomplete="email"
+                                    required
+                                >
+
+                            </div>
+
+                            <button
+                                id="resend-button"
+                                class="verify-resend-button"
+                                type="submit"
+                            >
+                                Отправить код повторно
+                            </button>
+
+                        </form>
+
+                        <p class="verify-resend-hint">
+                            Проверьте также папку «Спам»
+                        </p>
+
+                        <p
+                            id="resend-error"
+                            class="verify-resend-error"
+                            role="alert"
+                            hidden
+                        ></p>
+
+                        <p
+                            id="resend-status"
+                            class="verify-resend-status"
+                            role="status"
+                            hidden
+                        ></p>
 
                     </div>
 
-                    <p
-                        id="form-error"
-                        class="form-error"
-                    ></p>
-
-                    <button
-                        type="submit"
-                        class="auth-button"
-                    >
-                        Подтвердить почту
-                    </button>
-
-                </form>
+                </div>
 
             </div>
 
-        </div>
+        </section>
 
-    </section>
-
-</main>
+    </main>
 
 </body>
 
