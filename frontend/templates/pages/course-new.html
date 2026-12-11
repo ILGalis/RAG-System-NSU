@@ -1,239 +1,330 @@
 <!DOCTYPE html>
 <html lang="ru">
-
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Создание курса — NSU RAG</title>
 
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
+    <link rel="stylesheet" href="/static/css/tokens.css">
+    <link rel="stylesheet" href="/static/css/base.css">
+    <link rel="stylesheet" href="/static/css/layout.css">
+    <link rel="stylesheet" href="/static/css/components/sidebar.css">
+    <link rel="stylesheet" href="/static/css/components/card.css">
+    <link rel="stylesheet" href="/static/css/components/form.css">
+    <link rel="stylesheet" href="/static/css/components/course-pages.css">
+    <link rel="stylesheet" href="/static/css/components/course-create-materials.css">
 
-    <title>Создать курс — NSU RAG</title>
-
-    <link
-        rel="stylesheet"
-        href="/static/css/tokens.css"
-    >
-
-    <link
-        rel="stylesheet"
-        href="/static/css/base.css"
-    >
-
-    <link
-        rel="stylesheet"
-        href="/static/css/layout.css"
-    >
-
-    <link
-        rel="stylesheet"
-        href="/static/css/components/sidebar.css"
-    >
-
-    <link
-        rel="stylesheet"
-        href="/static/css/components/card.css"
-    >
-
-    <script
-        src="/static/js/course-create.js"
-        defer
-    ></script>
+    <script src="/static/js/course-create.js" defer></script>
 </head>
 
-<body>
-
+<body class="course-create-page">
 <div class="app-layout">
 
     <aside class="sidebar">
-
-        <a
-            href="courses.html"
-            class="sidebar-logo"
-        >
-            <span class="sidebar-logo-icon">
+        <a href="courses.html" class="sidebar-logo">
+            <span class="sidebar-logo-icon" aria-hidden="true">
                 <span></span>
                 <span></span>
                 <span></span>
                 <span></span>
             </span>
-
             <span>NSU RAG</span>
         </a>
 
+        <nav class="sidebar-nav" aria-label="Основная навигация">
 
-        <nav class="sidebar-nav">
-
-            <a
-                href="courses.html"
-                class="sidebar-link"
-            >
-                <svg
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                >
-                    <rect x="3" y="3" width="7" height="7" rx="1"></rect>
-                    <rect x="14" y="3" width="7" height="7" rx="1"></rect>
-                    <rect x="3" y="14" width="7" height="7" rx="1"></rect>
-                    <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+            <a href="courses.html" class="sidebar-link">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3" y="3" width="7" height="7" rx="1"/>
+                    <rect x="14" y="3" width="7" height="7" rx="1"/>
+                    <rect x="3" y="14" width="7" height="7" rx="1"/>
+                    <rect x="14" y="14" width="7" height="7" rx="1"/>
                 </svg>
-
                 <span>Все курсы</span>
             </a>
 
+            <a href="my-courses.html"
+               class="sidebar-link active"
+               aria-current="location">
 
-            <a
-                href="my-courses.html"
-                class="sidebar-link"
-            >
-                <svg
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                >
-                    <path
-                        d="M12 3.5L14.7 8.97L20.74 9.85L16.37 14.11L17.4 20.13L12 17.29L6.6 20.13L7.63 14.11L3.26 9.85L9.3 8.97L12 3.5Z"
-                    ></path>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3.5L14.7 8.97L20.74 9.85L16.37 14.11L17.4 20.13L12 17.29L6.6 20.13L7.63 14.11L3.26 9.85L9.3 8.97L12 3.5Z"/>
                 </svg>
-
                 <span>Мои курсы</span>
             </a>
 
-
-            <a
-                href="profile.html"
-                class="sidebar-link"
-            >
-                <svg
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                >
-                    <circle cx="12" cy="8" r="4"></circle>
-                    <path d="M4.5 21a7.5 7.5 0 0 1 15 0"></path>
+            <a href="profile.html" class="sidebar-link">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4"/>
+                    <path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>
                 </svg>
-
                 <span>Профиль</span>
             </a>
 
         </nav>
 
-
-        <div
-            class="sidebar-decoration"
-            aria-hidden="true"
-        >
+        <div class="sidebar-decoration" aria-hidden="true">
             <div class="sidebar-perch"></div>
             <div class="sidebar-owl"></div>
         </div>
-
     </aside>
-
 
     <main class="app-content">
 
-        <a
-            href="my-courses.html"
-            class="course-back"
-        >
-            <svg
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-            >
-                <path d="M15 18L9 12L15 6"></path>
+        <a href="my-courses.html" class="course-back">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M15 18L9 12L15 6"/>
             </svg>
-
             Мои курсы
         </a>
 
-
-        <header class="page-header course-create-header">
-
+        <header class="page-header">
             <div>
-                <h1>
-                    Создание курса
-                </h1>
-
-                <p>
-                    Укажите название курса и выберите уровень доступа.
-                </p>
+                <h1>Создание курса</h1>
+                <p>Укажите основные сведения о курсе</p>
             </div>
-
         </header>
 
+        <section class="course-form-card" aria-label="Новый курс">
 
-        <section class="course-form-card">
+            <p id="course-create-status"
+               class="courses-status"
+               role="status">
+                Загрузка данных…
+            </p>
 
-            <form
-                id="course-create-form"
-                class="course-create-form"
-            >
+            <form id="course-create-form"
+                  class="course-create-form"
+                  aria-busy="true"
+                  novalidate>
 
-                <div class="app-form-field">
+                <fieldset id="course-create-fields"
+                          class="course-create-fields"
+                          disabled>
 
-                    <label for="course-name">
-                        Название курса
-                    </label>
+                    <div class="course-create-columns">
 
-                    <input
-                        id="course-name"
-                        name="name"
-                        type="text"
-                        maxlength="200"
-                        placeholder="Например, Математический анализ"
-                        autocomplete="off"
-                        required
-                    >
+                        <div class="course-main-fields">
+
+                            <div class="app-form-field">
+
+                                <label for="course-name">
+                                    Название курса
+                                </label>
+
+                                <input id="course-name"
+                                       name="name"
+                                       type="text"
+                                       maxlength="200"
+                                       placeholder="Например, Математический анализ"
+                                       aria-describedby="course-name-error"
+                                       required
+                                       autocomplete="off">
+
+                                <p id="course-name-error"
+                                   class="form-error"
+                                   role="alert"
+                                   hidden></p>
+
+                            </div>
+
+                            <div class="app-form-field">
+
+                                <label for="course-faculty">
+                                    Факультет
+                                    <span class="optional-label">
+                                        (необязательно)
+                                    </span>
+                                </label>
+
+                                <input id="course-faculty"
+                                       name="faculty"
+                                       type="text"
+                                       maxlength="200"
+                                       placeholder="Введите название факультета"
+                                       autocomplete="off">
+
+                            </div>
+
+                            <fieldset class="course-access-options">
+
+                                <legend>Доступ к курсу</legend>
+
+                                <label class="access-option">
+
+                                    <input type="radio"
+                                           name="access_mode"
+                                           value="private"
+                                           checked>
+
+                                    <span>
+                                        <strong>Приватный</strong>
+                                        <small>
+                                            Не отображается в разделе «Все курсы».
+                                            Открыть курс сможете только вы и
+                                            пользователи, которым вы предоставите доступ.
+                                        </small>
+                                    </span>
+
+                                </label>
+
+                                <label id="public-option"
+                                       class="access-option"
+                                       hidden>
+
+                                    <input type="radio"
+                                           name="access_mode"
+                                           value="public"
+                                           disabled>
+
+                                    <span>
+                                        <strong>Публичный</strong>
+                                        <small>
+                                            Отображается в разделе «Все курсы».
+                                            Любой пользователь, вошедший в систему,
+                                            сможет найти и открыть курс.
+                                        </small>
+                                    </span>
+
+                                </label>
+
+                            </fieldset>
+
+                        </div>
+
+                        <section class="course-material-picker"
+                                 aria-labelledby="course-material-heading">
+
+                            <h2 id="course-material-heading">
+                                Материалы курса
+                                <span class="optional-label">
+                                    (необязательно)
+                                </span>
+                            </h2>
+
+                            <button type="button"
+                                    id="course-file-zone"
+                                    class="course-file-zone"
+                                    aria-describedby="course-file-hint">
+
+                                <svg viewBox="0 0 24 24"
+                                     aria-hidden="true"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="1.6"
+                                     stroke-linecap="round"
+                                     stroke-linejoin="round">
+
+                                    <path d="M12 16V4m-5 5 5-5 5 5M5 16v4h14v-4"/>
+
+                                </svg>
+
+                                <strong>
+                                    Выберите или перетащите файлы
+                                </strong>
+
+                                <span id="course-file-hint">
+                                    PDF, DOCX, TXT · до 20 МБ на файл
+                                </span>
+
+                            </button>
+
+                            <input id="course-files"
+                                   type="file"
+                                   accept=".pdf,.docx,.txt"
+                                   multiple
+                                   hidden>
+
+                            <div class="course-file-area">
+
+                                <div id="course-file-summary"
+                                     class="course-file-summary"
+                                     hidden>
+
+                                    <span id="course-file-count"></span>
+                                    <span id="course-file-total"></span>
+
+                                </div>
+
+                                <ul id="course-file-list"
+                                    class="course-file-list"
+                                    aria-label="Выбранные материалы"
+                                    hidden></ul>
+
+                                <div class="course-file-placeholder">
+
+                                    <svg viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="1.4"
+                                         stroke-linecap="round"
+                                         stroke-linejoin="round"
+                                         aria-hidden="true">
+
+                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                        <path d="M14 2v6h6"/>
+                                        <path d="M8 13h8M8 17h5"/>
+
+                                    </svg>
+
+                                    <strong>
+                                        Материалы пока не добавлены
+                                    </strong>
+
+                                    <span>
+                                        Выбранные файлы появятся здесь
+                                    </span>
+
+                                </div>
+
+                            </div>
+
+                            <p id="course-file-error"
+                               class="form-error"
+                               role="alert"
+                               hidden></p>
+
+                        </section>
+
+                    </div>
+
+                </fieldset>
+
+                <div id="course-create-error"
+                     class="course-form-error"
+                     hidden>
+
+                    <p id="course-create-error-message"
+                       class="form-error"
+                       role="alert"></p>
+
+                    <button type="button"
+                            id="course-create-retry"
+                            class="secondary-action"
+                            hidden>
+                        Повторить
+                    </button>
 
                 </div>
 
-
-                <div class="app-form-field">
-
-                    <label for="access-mode">
-                        Доступ к курсу
-                    </label>
-
-                    <select
-                        id="access-mode"
-                        name="access_mode"
-                    >
-                        <option value="private">
-                            Приватный курс
-                        </option>
-
-                        <option value="public">
-                            Публичный курс
-                        </option>
-                    </select>
-
-                    <p class="field-help">
-                        Публичный курс доступен всем авторизованным пользователям.
-                        Приватный — только владельцу и участникам.
-                    </p>
-
-                </div>
-
-
-                <p
-                    id="course-create-error"
-                    class="page-error course-form-error"
-                    role="alert"
-                ></p>
-
+                <p id="course-upload-status"
+                   class="course-upload-status"
+                   role="status"
+                   aria-live="polite"
+                   hidden></p>
 
                 <div class="course-form-actions">
 
-                    <a
-                        href="my-courses.html"
-                        class="secondary-action"
-                    >
+                    <a href="my-courses.html"
+                       id="course-cancel"
+                       class="secondary-action">
                         Отмена
                     </a>
 
-                    <button
-                        type="submit"
-                        class="primary-action course-submit"
-                    >
+                    <button id="course-submit"
+                            type="submit"
+                            class="primary-action"
+                            disabled>
                         Создать курс
                     </button>
 
@@ -246,7 +337,5 @@
     </main>
 
 </div>
-
 </body>
-
 </html>

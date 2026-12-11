@@ -248,6 +248,7 @@
 
     transition:
         border-color 0.2s,
+        background-color 0.2s,
         box-shadow 0.2s;
 }
 
@@ -270,19 +271,129 @@
 }
 
 
-/* Ошибка */
+/* Валидация полей */
+
+.form-field input[aria-invalid="true"],
+.form-field select[aria-invalid="true"],
+.form-field textarea[aria-invalid="true"] {
+    border-color: var(--color-error);
+
+    background-color: #fffafa;
+}
+
+
+.form-field input[aria-invalid="true"]:hover,
+.form-field select[aria-invalid="true"]:hover,
+.form-field textarea[aria-invalid="true"]:hover {
+    border-color: var(--color-error);
+}
+
+
+.form-field input[aria-invalid="true"]:focus,
+.form-field select[aria-invalid="true"]:focus,
+.form-field textarea[aria-invalid="true"]:focus {
+    border-color: var(--color-error);
+
+    box-shadow:
+        0 0 0 3px rgba(183, 70, 70, 0.10);
+}
+
+
+.field-validation-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+
+    margin: 0;
+    padding: 0 2px;
+
+    color: var(--color-error);
+
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.45;
+
+    overflow-wrap: anywhere;
+}
+
+
+.field-validation-error::before {
+    content: "!";
+
+    width: 14px;
+    height: 14px;
+
+    margin-top: 2px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    border: 1px solid currentColor;
+    border-radius: 50%;
+
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+
+/* Общая ошибка формы */
 
 .form-error {
-    margin: -2px 0 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+
+    margin: 0;
+    padding: 11px 13px;
+
+    background: #fdf3f3;
+
+    border: 1px solid #ecd1d1;
+    border-radius: var(--radius-md);
 
     color: var(--color-error);
 
     font-size: 14px;
-    line-height: 1.4;
+    line-height: 1.5;
+
+    overflow-wrap: anywhere;
 }
 
 
-.form-error:empty {
+.form-error::before {
+    content: "!";
+
+    width: 17px;
+    height: 17px;
+
+    margin-top: 2px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    border: 1px solid currentColor;
+    border-radius: 50%;
+
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+
+.form-error:empty,
+.form-error[hidden] {
+    display: none;
+}
+
+
+.auth-form-container [hidden] {
     display: none;
 }
 
@@ -318,7 +429,7 @@
 }
 
 
-.auth-button:hover {
+.auth-button:hover:not(:disabled) {
     background: var(--color-primary-hover);
 
     box-shadow:
@@ -326,7 +437,7 @@
 }
 
 
-.auth-button:active {
+.auth-button:active:not(:disabled) {
     transform: translateY(1px);
 }
 
@@ -392,7 +503,7 @@
 }
 
 
-/* Возврат к регистрации */
+/* Возврат ко входу */
 
 .auth-back-link {
     width: fit-content;
