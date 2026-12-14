@@ -34,6 +34,9 @@ def chunk_document(
     if not text.strip():
         return []
 
+    if document.rows:
+        return _table_chunks(document, chunk_size, overlap)
+
     # Map non-empty page ranges to positions in the combined document text.
     page_ranges: list[tuple[int, int, int]] = []
     position = 0
@@ -121,4 +124,29 @@ def chunk_document(
 
         start = next_start
 
+    return chunks
+
+
+def _table_chunks(document: ParsedDocument, size: int, overlap: int) -> list[DocumentChunk]:
+    """Pack complete rows from one sheet. Only oversized rows need text overlap."""
+    chunks = []
+    rows = document.rows
+    index = 0
+    while index < len(rows):
+        first = rows[index]
+        index += 1
+        while (index < len(rows) and rows[index].sheet == first.sheet
+               and rows[index].end - first.start <= size):
+            index += 1
+        last = rows[index - 1]
+        section = ParsedDocument(document.text[first.start:last.end],
+                                 document.source_name, document.file_type)
+        for chunk in chunk_document(section, size, overlap):
+            chunk.chunk_index = len(chunks)
+            chunk.start_char += first.start
+            chunk.end_char += first.start
+            chunk.metadata.update(row_start=str(first.number), row_end=str(last.number))
+            if first.sheet is not None:
+                chunk.metadata["sheet_name"] = first.sheet
+            chunks.append(chunk)
     return chunks

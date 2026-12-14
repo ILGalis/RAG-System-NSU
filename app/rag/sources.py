@@ -30,6 +30,9 @@ class AnswerSource:
     quote_end_char: int | None = None
     supporting_quotes: tuple[SourceQuote, ...] = ()
     reference_kind: str | None = None
+    sheet_name: str | None = None
+    row_start: int | None = None
+    row_end: int | None = None
 
     @property
     def chunk_id(self) -> str:
@@ -55,6 +58,11 @@ def validate_hit(hit: SearchHit, space_id: str) -> None:
     if (not isinstance(chunk.page_numbers, (list, tuple))
             or any(type(page) is not int or page <= 0 for page in chunk.page_numbers)):
         raise RetrievalError("Invalid source page metadata")
+    if "row_start" in chunk.metadata or "row_end" in chunk.metadata:
+        bounds = [chunk.metadata.get(key) for key in ("row_start", "row_end")]
+        if (not all(isinstance(n, str) and 1 <= len(n) <= 6 and n.isdecimal() for n in bounds)
+                or not 1 <= int(bounds[0]) <= int(bounds[1]) <= 100_000):
+            raise RetrievalError("Invalid source row metadata")
     if (type(chunk.start_char) is not int or type(chunk.end_char) is not int
             or not 0 <= chunk.start_char <= chunk.end_char):
         raise RetrievalError("Invalid source text offsets")
@@ -101,6 +109,9 @@ def make_source(
         "slide" if chunk.metadata.get("reference_kind") == "slide" else (
             "page" if chunk.page_numbers else None
         ),
+        sheet_name=chunk.metadata.get("sheet_name"),
+        row_start=int(chunk.metadata["row_start"]) if "row_start" in chunk.metadata else None,
+        row_end=int(chunk.metadata["row_end"]) if "row_end" in chunk.metadata else None,
     )
 
 
