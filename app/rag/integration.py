@@ -7,11 +7,14 @@ from app.rag.answers import RAGAnswer, RAGService
 from app.rag.chunking import chunk_document
 from app.rag.embeddings import EmbeddingBackend, EmbeddingError, embed_chunks
 from app.rag.llm import LLMError, LLMProvider, LLMRateLimit, LLMTimeout
+from app.rag.parsers.csv import CSVParser
 from app.rag.parsers.docx import DOCXParser
+from app.rag.parsers.html import HTMLParser
 from app.rag.parsers.markdown import MarkdownParser
 from app.rag.parsers.pdf import PDFParser
 from app.rag.parsers.pptx import PPTXParser
 from app.rag.parsers.txt import TXTParser
+from app.rag.parsers.xlsx import XLSXParser
 from app.rag.reranking import CrossEncoderReranker
 from app.rag.retrieval import RetrievalError, Retriever
 from app.rag.vector_store import VectorStore
@@ -60,6 +63,7 @@ class RAGApplication:
         parsers = {
             ".pdf": PDFParser, ".docx": DOCXParser, ".txt": TXTParser,
             ".pptx": PPTXParser, ".md": MarkdownParser,
+            ".html": HTMLParser, ".htm": HTMLParser, ".csv": CSVParser, ".xlsx": XLSXParser,
         }
         if path.suffix.lower() not in parsers:
             raise RAGOperationError("unsupported_format", "Unsupported document format")

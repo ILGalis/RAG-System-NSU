@@ -4,6 +4,7 @@ from unittest.mock import Mock, patch
 import pymupdf
 import pytest
 from docx import Document
+from openpyxl import Workbook
 from pptx import Presentation
 from pptx.util import Inches
 from qdrant_client import QdrantClient
@@ -210,11 +211,22 @@ class FakeEmbedding:
         return self.embed([text])[0]
 
 
-@pytest.mark.parametrize("kind", ["pptx", "md"])
+@pytest.mark.parametrize("kind", ["pptx", "md", "html", "htm", "csv", "xlsx"])
 def test_new_formats_through_ingestion_search_and_citations(tmp_path, deck, kind):
-    path = deck
-    if kind == "md":
-        path = tmp_path / "notes.md"
+    path = tmp_path / ("notes." + kind)
+    if kind == "pptx":
+        path = deck
+    elif kind == "xlsx":
+        book = Workbook()
+        book.active.title = "Schedule"
+        book.active.append(["Event"])
+        book.active.append(["Exam Tuesday."])
+        book.save(path)
+    elif kind == "csv":
+        path.write_text("Event\nExam Tuesday.")
+    elif kind in {"html", "htm"}:
+        path.write_text("<p>Exam Tuesday.</p>")
+    elif kind == "md":
         path.write_text("# Schedule\n\nExam Tuesday.\n\n- Bring notes\n")
     provider = Mock()
     provider.complete.return_value = json.dumps({
@@ -232,6 +244,10 @@ def test_new_formats_through_ingestion_search_and_citations(tmp_path, deck, kind
         source, = result.sources
         assert source.source_name == "Original." + kind
         assert source.document_id == "42"
+        assert source.sheet_name == ("Schedule" if kind == "xlsx" else None)
+        if kind in {"xlsx", "csv"}:
+            assert (source.row_start, source.row_end) == (1, 2)
+            assert result.to_dict()["sources"][0]["row_end"] == 2
         assert source.page_numbers == ((1, 3) if kind == "pptx" else ())
         assert source.reference_kind == ("slide" if kind == "pptx" else None)
         assert result.to_dict()["sources"][0]["reference_kind"] == source.reference_kind
@@ -280,7 +296,7 @@ def test_invalid_processing_inputs_are_sanitized_at_integration(tmp_path):
         store = VectorStore(client, dimension=2)
         store.ensure_collection()
         app = RAGApplication(Mock(), store, Mock())
-        unsupported = tmp_path / "file.csv"
+        unsupported = tmp_path / "file.unsupported"
         unsupported.write_text("a,b")
         with pytest.raises(RAGOperationError) as caught:
             app.ingest_document(unsupported, space_id="s", document_id="d")

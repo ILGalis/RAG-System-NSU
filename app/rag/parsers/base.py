@@ -11,6 +11,14 @@ class ParsedPage:
     text: str
 
 
+@dataclass(frozen=True)
+class TableRow:
+    number: int
+    start: int
+    end: int
+    sheet: str | None = None
+
+
 @dataclass
 class ParsedDocument:
 
@@ -19,6 +27,7 @@ class ParsedDocument:
     file_type: str
     pages: list[ParsedPage] = field(default_factory=list)
     metadata: dict[str, str] = field(default_factory=dict)
+    rows: list[TableRow] = field(default_factory=list)
 
 
 class DocumentParser(Protocol):
