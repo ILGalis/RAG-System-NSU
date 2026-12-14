@@ -1,9 +1,10 @@
-from types import SimpleNamespace
 
 import pytest
 
 from app.api.routes import document as doc_routes
 from app.api.routes import query as query_routes
+from app.rag.answers import RAGAnswer
+from app.rag.sources import AnswerSource
 from backend.models import SpaceMember
 from tests.conftest import TestingSessionLocal
 
@@ -133,17 +134,30 @@ def test_document_isolation_in_public_space(client, setup_spaces):
 
 # ==================== ПРОВЕРКА RAG API ====================
 
+def _sample_rag_answer() -> RAGAnswer:
+    source = AnswerSource(
+        ref="S1",
+        point_id="point-1",
+        document_id="doc-1",
+        source_name="lecture.pdf",
+        page_numbers=(1,),
+        start_char=0,
+        end_char=10,
+        quote="hello",
+    )
+    return RAGAnswer(answer="Answer [S1]", found=True, sources=(source,))
+
+
 @pytest.mark.parametrize("endpoint", ["ask", "query"])
 def test_private_space_rag_endpoint_requires_access(
     client, setup_spaces, monkeypatch, endpoint
 ):
-    """Both /ask and legacy /query must reject outsiders before calling RAG."""
     calls = []
 
     class FakeRAG:
         def ask(self, question, *, space_id):
             calls.append((question, space_id))
-            return SimpleNamespace(answer="secret", found=True, sources=[])
+            return _sample_rag_answer()
 
     monkeypatch.setattr(query_routes, "get_rag_app", lambda: FakeRAG())
 
@@ -162,17 +176,12 @@ def test_private_space_rag_endpoint_requires_access(
 def test_private_space_member_can_use_rag_endpoint(
     client, setup_spaces, monkeypatch, endpoint
 ):
-    """A member can ask questions; the selected space id is passed to RAG."""
     calls = []
 
     class FakeRAG:
         def ask(self, question, *, space_id):
             calls.append((question, space_id))
-            return SimpleNamespace(
-                answer="Answer from this space.",
-                found=True,
-                sources=[],
-            )
+            return _sample_rag_answer()
 
     monkeypatch.setattr(query_routes, "get_rag_app", lambda: FakeRAG())
 
@@ -183,11 +192,12 @@ def test_private_space_member_can_use_rag_endpoint(
     )
 
     assert response.status_code == 200, response.text
-    assert response.json() == {
-        "answer": "Answer from this space.",
-        "found": True,
-        "sources": [],
-    }
+    body = response.json()
+    assert body["answer"] == "Answer [S1]"
+    assert body["found"] is True
+    assert len(body["sources"]) == 1
+    assert body["sources"][0]["source_name"] == "lecture.pdf"
+    assert body["sources"][0]["quote"] == "hello"
     assert calls == [
         ("What is in this private space?", str(setup_spaces["priv"]))
     ]

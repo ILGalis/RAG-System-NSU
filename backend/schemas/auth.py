@@ -9,12 +9,19 @@ class RegisterRequest(BaseModel):
     first_name: str = Field(min_length=1, max_length=100)
     last_name:  str = Field(min_length=1, max_length=100)
 
+class RegisterResponse(BaseModel):
+    status: Literal["pending_verification"] = "pending_verification"
+    message: str
+    registration_id: int
 
 class VerifyEmailRequest(BaseModel):
     token: str
+    registration_id : int
 
 class ResendVerificationRequest(BaseModel):
     email: EmailStr
+    registration_id : int
+
     
 class LoginRequest(BaseModel):
     email: EmailStr
@@ -27,7 +34,6 @@ class UserOut(BaseModel):
     first_name: str
     last_name: str
     role: Literal["teacher", "student"]
-# пока как по мне удаление небезопасное, если кто-то узнал твой пароль и этот кто-то
-# авторизован, то по идее может снести акк, пока над проверкой сессии думаю
+    
 class DeleteAccountRequest(BaseModel):
     password: str

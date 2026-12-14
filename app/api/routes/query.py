@@ -11,8 +11,10 @@ from backend.models import User
 
 router = APIRouter(tags=["query"])
 
+
 class QueryRequest(BaseModel):
     question: str
+
 
 @router.post("/spaces/{space_id}/ask")
 @router.post("/spaces/{space_id}/query")
@@ -28,19 +30,6 @@ def ask_question(
     try:
         app = get_rag_app()
         result = app.ask(data.question, space_id=space_id_str(space.id))
-        
-        return {
-            "answer": result.answer,
-            "found": result.found,
-            "sources": [
-                {
-                    "document_id": s.document_id,
-                    "source_name": s.filename,
-                    "page_numbers": s.page_numbers,
-                    "quote": s.quote
-                }
-                for s in result.sources
-            ]
-        }
+        return result.to_dict()
     except RAGOperationError as exc:
         raise AppError(400, exc.code, str(exc)) from exc

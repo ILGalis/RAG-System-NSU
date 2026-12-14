@@ -3,6 +3,7 @@ from threading import Lock
 
 import httpx
 from qdrant_client import QdrantClient
+from sqlalchemy.orm.exc import ObjectDeletedError, StaleDataError
 
 from app.core.ids import document_id_str, space_id_str
 from app.rag.embeddings import MLXEmbeddingBackend
@@ -19,6 +20,7 @@ logger = logging.getLogger(__name__)
 _app: RAGApplication | None = None
 _app_lock = Lock()
 
+
 def get_rag_app() -> RAGApplication:
     global _app
     if _app is None:
@@ -27,14 +29,26 @@ def get_rag_app() -> RAGApplication:
                 client = QdrantClient(url=settings.qdrant_url, timeout=60.0)
                 store = VectorStore(client)
                 store.ensure_collection()
-                
+
                 embedding = MLXEmbeddingBackend()
-                
                 http_client = httpx.Client()
                 provider = OpenRouterProvider(http_client)
 
                 _app = RAGApplication(embedding=embedding, store=store, provider=provider)
     return _app
+
+
+def _cleanup_if_deleted(document_id: int, space_id_value: str, doc_id_value: str) -> None:
+    check = SessionLocal()
+    try:
+        alive = check.get(Document, document_id) is not None
+    finally:
+        check.close()
+
+    if not alive:
+        delete_document_points(space_id_value, doc_id_value)
+        logger.warning("Document %s deleted during ingestion, cleaned up Qdrant", document_id)
+
 
 def ingest_document(document_id: int) -> None:
     db = SessionLocal()
@@ -44,21 +58,30 @@ def ingest_document(document_id: int) -> None:
             logger.warning("ingest_document(%s): not found", document_id)
             return
 
+        space_id_value = space_id_str(doc.space_id)
+        doc_id_value = document_id_str(doc.id)
+        file_path = doc.file_path
+        source_name = doc.source_name
+
         doc.status = "processing"
-        db.commit()
+        try:
+            db.commit()
+        except (StaleDataError, ObjectDeletedError):
+            db.rollback()
+            _cleanup_if_deleted(document_id, space_id_value, doc_id_value)
+            return
 
         try:
             app = get_rag_app()
             result = app.ingest_document(
-                path=doc.file_path,
-                space_id=space_id_str(doc.space_id),
-                document_id=document_id_str(doc.id),
-                source_name=doc.source_name
+                path=file_path,
+                space_id=space_id_value,
+                document_id=doc_id_value,
+                source_name=source_name,
             )
             doc.status = "ready"
             doc.error_message = None
             logger.info("ingest_document(%s) success: %d points", document_id, len(result.point_ids))
-            
         except RAGOperationError as exc:
             logger.error("ingest_document(%s) RAG error: %s - %s", document_id, exc.code, exc)
             doc.status = "failed"
@@ -68,18 +91,12 @@ def ingest_document(document_id: int) -> None:
             doc.status = "failed"
             doc.error_message = str(exc)[:2000]
 
-        db.commit()
-        
-        if doc.status == "ready":
-            check = SessionLocal()
-            try:
-                alive = check.get(Document, doc.id) is not None
-            finally:
-                check.close()
+        try:
+            db.commit()
+        except (StaleDataError, ObjectDeletedError):
+            db.rollback()
+            logger.warning("Document %s was deleted during ingestion, status not saved", document_id)
 
-            if not alive:
-                delete_document_points(space_id_str(doc.space_id), document_id_str(doc.id))
-                logger.warning("Document %s deleted during ingestion, cleaned up Qdrant", doc.id)
-                
+        _cleanup_if_deleted(document_id, space_id_value, doc_id_value)
     finally:
         db.close()

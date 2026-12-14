@@ -10,6 +10,7 @@ load_dotenv()
 
 from app.api.deps import get_db
 from app.main import app
+from backend.core.security import hash_password
 from backend.models import User
 
 TEST_DATABASE_URL = os.environ["TEST_DATABASE_URL"]
@@ -62,7 +63,8 @@ def clean_db():
     with test_engine.begin() as conn:
         conn.execute(
             text(
-                "TRUNCATE documents, email_verification_tokens, sessions, "
+                "TRUNCATE pending_registrations, invitations, documents, "
+                "email_verification_tokens, sessions, "
                 "space_members, rag_spaces, users "
                 "RESTART IDENTITY CASCADE"
             )
@@ -79,25 +81,22 @@ def make_user(client: TestClient):
         first_name: str = "Test",
         last_name: str = "User",
     ):
-        r = client.post(
-            "/auth/register",
-            json={
-                "email": email,
-                "password": password,
-                "first_name": first_name,
-                "last_name": last_name,
-            },
-        )
-        assert r.status_code == 201, r.text
-
+        # Создаём пользователя напрямую в БД: /auth/register теперь создаёт
+        # pending_registrations и не создаёт User до подтверждения кода.
         # Подтверждаем email ДО логина (иначе login вернёт 403).
-        # user_id нужен для verified=False и для возврата ниже.
         # Роль пока НЕ трогаем — login перезапишет её через resolve_role.
         with TestingSessionLocal() as db:
-            user = db.scalar(select(User).where(User.email == email.lower()))
-            assert user is not None
-            user.is_email_verified = verified
+            user = User(
+                email=email.lower(),
+                first_name=first_name,
+                last_name=last_name,
+                password_hash=hash_password(password),
+                role="student",
+                is_email_verified=verified,
+            )
+            db.add(user)
             db.commit()
+            db.refresh(user)
             user_id = user.id
 
         if not verified:
