@@ -1,3 +1,4 @@
+
 const CHAT_API = {
     ask(spaceId) {
         return `/spaces/${encodeURIComponent(spaceId)}/ask`;
@@ -202,6 +203,37 @@ function createSourceElement(source) {
 }
 
 
+function createSourceGroup(source) {
+    const group = document.createElement("div");
+
+    group.className = "chat-source-group";
+    group.append(createSourceElement(source));
+
+    const quotes = [source.quote];
+
+    if (Array.isArray(source.supporting_quotes)) {
+        source.supporting_quotes.forEach((item) => {
+            quotes.push(item?.quote);
+        });
+    }
+
+    quotes.forEach((quote) => {
+        if (typeof quote !== "string" || !quote.trim()) {
+            return;
+        }
+
+        const element = document.createElement("blockquote");
+
+        element.className = "chat-source-quote";
+        element.textContent = quote;
+
+        group.append(element);
+    });
+
+    return group;
+}
+
+
 function createAssistantMessage(data) {
     const message = document.createElement("article");
 
@@ -241,7 +273,7 @@ function createAssistantMessage(data) {
         sources.className = "chat-sources";
 
         data.sources.forEach((source) => {
-            sources.append(createSourceElement(source));
+            sources.append(createSourceGroup(source));
         });
 
         body.append(sources);

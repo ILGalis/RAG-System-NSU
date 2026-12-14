@@ -1,3 +1,4 @@
+
 /* Рабочая область */
 
 .app-content:has(> .chat-workspace) {
@@ -202,6 +203,18 @@
     flex-direction: column;
     align-items: flex-start;
 
+    gap: 14px;
+}
+
+
+.chat-source-group {
+    width: 100%;
+    min-width: 0;
+
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+
     gap: 6px;
 }
 
@@ -233,6 +246,28 @@
 
 .chat-source:hover {
     color: var(--color-primary);
+}
+
+
+/* Цитаты из источников */
+
+.chat-source-quote {
+    width: 100%;
+
+    margin: 0;
+    padding: 8px 12px;
+
+    border-left: 3px solid #91b786;
+
+    background: #f7faf5;
+
+    color: var(--color-text-secondary);
+
+    font-size: 14px;
+    line-height: 1.6;
+
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
 
