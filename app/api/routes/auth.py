@@ -9,7 +9,8 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import APIRouter, BackgroundTasks, Depends, status
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, get_db
@@ -19,13 +20,13 @@ from app.services.qdrant_cleanup import delete_document_points, delete_space_poi
 from backend.core.email_verificator_bot import send_verification_email
 from backend.core.roles import resolve_role
 from backend.core.security import hash_password, verify_password
-from backend.models import Document, RagSpace, User
-from backend.models.email_token import EmailVerificationToken
+from backend.models import Document, PendingRegistration, RagSpace, User
 from backend.models.session import Session as UserSession
 from backend.schemas.auth import (
     DeleteAccountRequest,
     LoginRequest,
     RegisterRequest,
+    RegisterResponse,
     ResendVerificationRequest,
     UserOut,
     VerifyEmailRequest,
@@ -45,6 +46,11 @@ SESSION_TTL = timedelta(days=7)
 def _hash_token(raw: str) -> str:
     return hashlib.sha256(raw.encode()).hexdigest()
 
+
+def _as_utc(value: datetime) -> datetime:
+    return value.replace(tzinfo=UTC) if value.tzinfo is None else value
+
+
 def _send_or_log_verification(email: str, raw_token: str, background_tasks: BackgroundTasks):
     if REAL_SEND_EMAIL_BOOL:
         background_tasks.add_task(send_verification_email, email, raw_token)
@@ -52,85 +58,128 @@ def _send_or_log_verification(email: str, raw_token: str, background_tasks: Back
         logger.info("[EMAIL VERIFICATION] %s: token=%s", email, raw_token)
         print(f"[EMAIL VERIFICATION] {email}: code={raw_token}")
 
-@router.post("/register", status_code=status.HTTP_201_CREATED)
-def register(data: RegisterRequest,background_tasks: BackgroundTasks
-             , db: Session = Depends(get_db)) -> dict:
+
+def _cleanup_expired_pending(db: Session, now: datetime) -> None:
+    db.execute(
+        delete(PendingRegistration).where(
+            (PendingRegistration.expires_at < now) | (PendingRegistration.used_at.is_not(None))
+        )
+    )
+
+
+@router.post("/register", status_code=status.HTTP_201_CREATED, response_model=RegisterResponse)
+def register(
+    data: RegisterRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+) -> RegisterResponse:
     email = data.email.strip().lower()
     domain = email.split("@", 1)[1]
     if not NSU_DOMAIN_RE.match(domain):
-        raise AppError(
-            400,
-            "invalid_domain",
-            "Регистрация доступна только для почты НГУ",
-        )
+        raise AppError(400, "invalid_domain", "Регистрация доступна только для почты НГУ")
+
+    now = datetime.now(UTC)
+    _cleanup_expired_pending(db, now)
 
     existing = db.scalar(select(User).where(User.email == email))
     if existing is not None:
-        raise AppError(
-            409,
-            "email_taken",
-            "Пользователь с такой почтой уже существует",
-        )
+        if existing.is_email_verified:
+            raise AppError(409, "email_taken", "Пользователь с такой почтой уже существует")
+        db.delete(existing)
+        db.flush()
 
-    user = User(
+    attempts_in_hour = db.scalar(
+        select(func.count())
+        .select_from(PendingRegistration)
+        .where(
+            PendingRegistration.email == email,
+            PendingRegistration.created_at >= now - timedelta(hours=1),
+        )
+    )
+    if attempts_in_hour >= 3:
+        raise AppError(429, "too_many_requests", "Слишком много попыток регистрации. Попробуйте позже")
+
+    latest_pending = db.scalar(
+        select(PendingRegistration)
+        .where(PendingRegistration.email == email)
+        .order_by(PendingRegistration.created_at.desc())
+    )
+    if latest_pending is not None and now - _as_utc(latest_pending.created_at) < timedelta(seconds=60):
+        raise AppError(429, "too_many_requests", "Подождите 60 секунд перед повторной попыткой регистрации")
+
+    raw_token = secrets.token_urlsafe(4)
+    pending = PendingRegistration(
         email=email,
         first_name=data.first_name.strip(),
         last_name=data.last_name.strip(),
         password_hash=hash_password(data.password),
-        role="student",
-        is_email_verified=False,
+        code_hash=_hash_token(raw_token),
+        expires_at=now + TOKEN_TTL,
+        last_sent_at=now,
+        resend_window_started_at=now,
+        resend_count=0,
+        verify_attempts=0,
     )
-    db.add(user)
-    db.flush()
-
-    raw_token = secrets.token_urlsafe(4)
-    db.add(
-        EmailVerificationToken(
-            user_id=user.id,
-            token_hash=_hash_token(raw_token),
-            expires_at=datetime.now(UTC) + TOKEN_TTL,
-        )
-    )
+    db.add(pending)
     db.commit()
-    #
-    # TODO: заменить на реальную отправку письма через бота
-    # 16.11 осталось подключить сюда бота + проверить
-    # бот лежит в backend/core/email_verificator_bot.py
-    # раскомментил вывод в терминал для тестов, иначе у меня бот будт на несущ
-    # почты отправлять коды и возвращать ошибку
-    # UPD добавил проверку ФЛАГА из .env для тестов
+    db.refresh(pending)
+
     _send_or_log_verification(email, raw_token, background_tasks)
 
-    return {
-        "status": "pending_verification",
-        "message": "Проверьте почту",
-    }
+    return RegisterResponse(
+        status="pending_verification",
+        message="Проверьте почту",
+        registration_id=pending.id,
+    )
 
 
 @router.post("/verify-email")
-def verify_email(
-    data: VerifyEmailRequest,
-    db: Session = Depends(get_db),
-) -> dict:
-    token_hash = _hash_token(data.token)
-    record = db.scalar(
-        select(EmailVerificationToken).where(
-            EmailVerificationToken.token_hash == token_hash
-        )
-    )
+def verify_email(data: VerifyEmailRequest, db: Session = Depends(get_db)) -> dict:
     now = datetime.now(UTC)
+    _cleanup_expired_pending(db, now)
 
-    if record is None or record.used_at is not None or record.expires_at < now:
+    pending = db.scalar(
+        select(PendingRegistration)
+        .where(PendingRegistration.id == data.registration_id)
+        .with_for_update()
+    )
+    if pending is None or pending.used_at is not None or _as_utc(pending.expires_at) < now:
         raise AppError(400, "invalid_token", "Токен недействителен или истёк")
 
-    user = db.get(User, record.user_id)
-    if user is None:
-        raise AppError(400, "invalid_token", "Пользователь не найден")
+    if pending.verify_attempts >= 5:
+        raise AppError(429, "too_many_attempts", "Слишком много попыток ввода кода")
 
-    user.is_email_verified = True
-    record.used_at = now
+    if _hash_token(data.token) != pending.code_hash:
+        pending.verify_attempts += 1
+        db.commit()
+        raise AppError(400, "invalid_token", "Токен недействителен или истёк")
+
+    existing = db.scalar(select(User).where(User.email == pending.email))
+    if existing is not None:
+        if existing.is_email_verified:
+            db.execute(delete(PendingRegistration).where(PendingRegistration.email == pending.email))
+            db.commit()
+            raise AppError(409, "email_taken", "Пользователь с такой почтой уже существует")
+        db.delete(existing)
+        db.flush()
+
+    user = User(
+        email=pending.email,
+        first_name=pending.first_name,
+        last_name=pending.last_name,
+        password_hash=pending.password_hash,
+        role="student",
+        is_email_verified=True,
+    )
+    db.add(user)
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise AppError(409, "email_taken", "Пользователь с такой почтой уже существует")
+
+    db.execute(delete(PendingRegistration).where(PendingRegistration.email == pending.email))
     db.commit()
-
     return {"status": "verified"}
 
 
@@ -142,13 +191,9 @@ def login(data: LoginRequest, db: Session = Depends(get_db)) -> dict:
         raise AppError(401, "invalid_credentials", "Неверная почта или пароль")
 
     if not user.is_email_verified:
-        raise AppError(
-            403,
-            "email_not_verified",
-            "Подтвердите почту перед входом",
-        )
+        raise AppError(403, "email_not_verified", "Подтвердите почту перед входом")
+
     user.role = resolve_role(user.email)
-    #db.commit()
     raw_token = secrets.token_urlsafe(32)
     db.add(
         UserSession(
@@ -179,19 +224,8 @@ def delete_me(
 ) -> None:
     if not verify_password(data.password, current_user.password_hash):
         raise AppError(401, "invalid_password", "Неверный пароль")
-    # спорный момент, если челик удалил акк а потом вернется, то у него все
-    # заново придется делать, думаю пометить его в бд как удаленного
-    # типо флаг добавить какой-нибудь. после новой регистрации
-    # тогда флаг позволяет обойти ошибку "пользователь уже зареган"
-    # cтоит написать в UI: «Все ваши пространства и документы будут безвозвратно удалены».
-    # пока раз пользователь удаляет акк, сразу подчищу всё что он сделал
-    # что удалим каскадом в БД:
-    #   sessions, email_verification_tokens  - user_id CASCADE
-    #   space_members                        - user_id CASCADE
-    #   rag_spaces (свои)                    - owner_id CASCADE
-    #   documents                            - space_id + uploaded_by CASCADE
-    #
-    # Файлы на диске каскадом не удаляются => собераем путь заранее
+
+    db.execute(delete(PendingRegistration).where(PendingRegistration.email == current_user.email))
 
     file_paths = db.scalars(
         select(Document.file_path).where(Document.uploaded_by == current_user.id)
@@ -210,7 +244,6 @@ def delete_me(
     db.delete(current_user)
     db.commit()
 
-    # Best-effort очистка диска — БД уже консистентна.
     for path in file_paths:
         try:
             Path(path).unlink(missing_ok=True)
@@ -221,41 +254,13 @@ def delete_me(
         space_dir = Path("storage/spaces") / str(sid)
         if space_dir.exists():
             shutil.rmtree(space_dir, ignore_errors=True)
+
     for sid in own_space_ids:
         delete_space_points(space_id_str(sid))
 
     for f_space_id, f_doc_id in foreign_docs:
         delete_document_points(space_id_str(f_space_id), document_id_str(f_doc_id))
 
-# вынести тело которое используется в цикле проверки на count_try
-# 
-"""def _body_of_invalidation_(
-        data: ResendVerificationRequest,
-        background_tasks: BackgroundTasks,
-        db: Session = Depends(get_db),
-)-> dict:
-    email = data.email.strip().lower()
-    user = db.scalar(select(User).where(User.email == email))
-    db.execute(
-            update(EmailVerificationToken)
-            .where(EmailVerificationToken.user_id == user.id)
-            .values(used_at=datetime.now(UTC))
-        )
-    
-        # Создаем новый
-        # создание токена в цикл после проверки попыток
-    raw_token = secrets.token_urlsafe(4)
-    db.add(
-                EmailVerificationToken(
-                    user_id=user.id,
-                    token_hash=_hash_token(raw_token),
-                    expires_at=datetime.now(UTC) + TOKEN_TTL,
-                )
-        )
-    db.commit()"""
-
-    
-    
 
 @router.post("/resend-verification")
 def resend_verification(
@@ -264,72 +269,41 @@ def resend_verification(
     db: Session = Depends(get_db),
 ) -> dict:
     email = data.email.strip().lower()
-    user = db.scalar(select(User).where(User.email == email).with_for_update())
-    
-    # Не палим, зарегистрирован ли email
-    if not user:
-        return {"status": "pending_verification", "message": "Если почта существует, код отправлен"}
-    
-    if user.is_email_verified:
+    now = datetime.now(UTC)
+    _cleanup_expired_pending(db, now)
+
+    pending = db.scalar(
+        select(PendingRegistration)
+        .where(
+            PendingRegistration.id == data.registration_id,
+            PendingRegistration.email == email,
+        )
+        .with_for_update()
+    )
+    if pending is None or pending.used_at is not None or _as_utc(pending.expires_at) < now:
+        raise AppError(400, "invalid_registration", "Регистрация не найдена или истекла")
+
+    existing = db.scalar(select(User).where(User.email == email))
+    if existing is not None and existing.is_email_verified:
         raise AppError(400, "already_verified", "Почта уже подтверждена")
 
-    now = datetime.now(UTC)
-    
-    #Проверка лимитов
-    
-    #Проверка частоты (кд 60 секунд)
-    latest_token = db.scalar(
-        select(EmailVerificationToken)
-        .where(EmailVerificationToken.user_id == user.id)
-        .order_by(EmailVerificationToken.created_at.desc())
-    )
-    if latest_token:
-        created_at = latest_token.created_at
-        # На случай, если БД вернула naive datetime
-        if created_at.tzinfo is None:
-            created_at = created_at.replace(tzinfo=UTC)
-            
-        if now - created_at < timedelta(seconds=60):
-            raise AppError(
-                429, 
-                "too_many_requests", 
-                "Подождите 60 секунд перед повторной отправкой"
-            )
+    if now - _as_utc(pending.last_sent_at) < timedelta(seconds=60):
+        raise AppError(429, "too_many_requests", "Подождите 60 секунд перед повторной отправкой")
 
-    #Проверка на количество попыток (макс 3 в час)
-    one_hour_ago = now - timedelta(hours=1)
-    attempts_in_hour = db.scalar(
-        select(func.count())
-        .select_from(EmailVerificationToken)
-        .where(
-            EmailVerificationToken.user_id == user.id,
-            EmailVerificationToken.created_at >= one_hour_ago
-        )
-    )
-    
-    if attempts_in_hour >= 3:
-        raise AppError(
-            429, 
-            "too_many_requests", 
-            "Превышен лимит запросов на отправку кода. Попробуйте позже."
-        )
+    window_start = _as_utc(pending.resend_window_started_at)
+    if now - window_start >= timedelta(hours=1):
+        pending.resend_window_started_at = now
+        pending.resend_count = 0
 
-    # Если проверки пройдены, только ТЕПЕРЬ инвалидируем старые токены
-    db.execute(
-        update(EmailVerificationToken)
-        .where(EmailVerificationToken.user_id == user.id)
-        .values(used_at=now)
-    )
+    if pending.resend_count >= 3:
+        raise AppError(429, "too_many_requests", "Превышен лимит запросов на отправку кода. Попробуйте позже")
 
-    # Создаем новый токен
     raw_token = secrets.token_urlsafe(4)
-    db.add(
-        EmailVerificationToken(
-            user_id=user.id,
-            token_hash=_hash_token(raw_token),
-            expires_at=now + TOKEN_TTL,
-        )
-    )
+    pending.code_hash = _hash_token(raw_token)
+    pending.expires_at = now + TOKEN_TTL
+    pending.last_sent_at = now
+    pending.resend_count += 1
+    pending.verify_attempts = 0
     db.commit()
 
     _send_or_log_verification(email, raw_token, background_tasks)
