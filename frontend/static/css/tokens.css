@@ -1,0 +1,36 @@
+:root {
+    --color-primary: #559d45;
+    --color-primary-hover: #47863a;
+
+    --color-accent: #00a9ca;
+    --color-primary-light: #e5efe1;
+
+    --color-text: #202933;
+    --color-text-secondary: #4b5963;
+
+    --color-background: #f8faf6;
+    --color-info-background: #f3f7f0;
+
+    --color-border: #c7d2c4;
+    --color-border-hover: #a9bba4;
+
+    --color-error: #b74646;
+
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 22px;
+
+
+    /* Боковая панель */
+
+    --color-sidebar-background: #4f9633;
+    --color-sidebar-pattern: #2f6c1d;
+    --color-sidebar-text: #ffffff;
+    --color-sidebar-decoration: #ffffff;
+
+    --color-sidebar-active-background: #f6fbf2;
+    --color-sidebar-active-text: #3d812a;
+
+    --sidebar-pattern-opacity: 0.16;
+    --sidebar-pattern-size: 100%;
+}

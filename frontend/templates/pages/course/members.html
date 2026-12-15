@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Участники — NSU RAG</title>
+
+    <link rel="stylesheet" href="/static/css/tokens.css">
+    <link rel="stylesheet" href="/static/css/base.css">
+    <link rel="stylesheet" href="/static/css/layout.css">
+    <link rel="stylesheet" href="/static/css/components/sidebar.css">
+    <link rel="stylesheet" href="/static/css/components/card.css">
+    <link rel="stylesheet" href="/static/css/components/form.css">
+    <link rel="stylesheet" href="/static/css/components/course-settings.css">
+    <link rel="stylesheet" href="/static/css/components/course-workspace.css">
+    <link rel="stylesheet" href="/static/css/components/course-members.css">
+
+    <script src="/static/js/course.js" defer></script>
+    <script src="/static/js/course-settings.js" defer></script>
+    <script src="/static/js/members.js" defer></script>
+</head>
+
+<body>
+<div class="app-layout">
+
+    <aside class="sidebar">
+
+        <a href="../courses.html" class="sidebar-logo">
+
+            <span class="sidebar-logo-icon">
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+            </span>
+
+            <span>NSU RAG</span>
+        </a>
+
+        <nav class="sidebar-nav">
+
+            <a href="../courses.html" class="sidebar-link">
+
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3" y="3" width="7" height="7" rx="1"/>
+                    <rect x="14" y="3" width="7" height="7" rx="1"/>
+                    <rect x="3" y="14" width="7" height="7" rx="1"/>
+                    <rect x="14" y="14" width="7" height="7" rx="1"/>
+                </svg>
+
+                <span>Все курсы</span>
+            </a>
+
+            <a href="../my-courses.html"
+               class="sidebar-link active">
+
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3.5L14.7 8.97L20.74 9.85L16.37 14.11L17.4 20.13L12 17.29L6.6 20.13L7.63 14.11L3.26 9.85L9.3 8.97L12 3.5Z"/>
+                </svg>
+
+                <span>Мои курсы</span>
+            </a>
+
+            <a href="../profile.html" class="sidebar-link">
+
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4"/>
+                    <path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>
+                </svg>
+
+                <span>Профиль</span>
+            </a>
+
+        </nav>
+
+        <div class="sidebar-decoration" aria-hidden="true">
+            <div class="sidebar-perch"></div>
+            <div class="sidebar-owl"></div>
+        </div>
+
+    </aside>
+
+    <main class="app-content course-workspace-page members-page">
+
+        <a id="course-back"
+           href="../my-courses.html"
+           class="course-back">
+
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M15 18L9 12L15 6"/>
+            </svg>
+
+            <span id="course-back-label">Мои курсы</span>
+        </a>
+
+        <header class="page-header course-workspace-header">
+
+            <div class="course-heading">
+
+                <h1 id="course-title">Загрузка курса...</h1>
+
+                <div class="course-workspace-meta">
+
+                    <span id="course-faculty" hidden></span>
+
+                    <span id="course-meta-separator" hidden>·</span>
+
+                    <span id="course-access">Загрузка...</span>
+
+                </div>
+            </div>
+
+            <div class="course-workspace-toolbar">
+
+                <nav class="workspace-tabs"
+                     aria-label="Разделы курса">
+
+                    <a id="chat-tab"
+                       href="chat.html"
+                       class="workspace-tab">
+                        AI-помощник
+                    </a>
+
+                    <a id="materials-tab"
+                       href="materials.html"
+                       class="workspace-tab">
+                        Материалы
+                    </a>
+
+                </nav>
+
+            </div>
+        </header>
+
+        <p id="course-error"
+           class="page-error"
+           role="alert"></p>
+
+        <p id="members-access-status"
+           class="members-status"
+           role="status">
+            Проверка прав доступа…
+        </p>
+
+        <div id="members-content"
+             class="members-content"
+             hidden>
+
+            <div id="members-page-error"
+                 class="members-error"
+                 role="alert"
+                 hidden>
+
+                <span id="members-page-error-message"></span>
+
+                <button id="members-retry"
+                        type="button"
+                        class="members-text-button">
+                    Обновить
+                </button>
+
+            </div>
+
+            <section class="members-section">
+
+                <header class="members-section-header">
+
+                    <h2>
+                        Участники
+
+                        <span id="members-count"
+                              class="members-count"></span>
+                    </h2>
+
+                    <button id="invite-member"
+                            class="members-primary"
+                            type="button"
+                            disabled>
+
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             stroke-linecap="round"
+                             aria-hidden="true">
+                            <path d="M12 5v14M5 12h14"/>
+                        </svg>
+
+                        Пригласить участника
+                    </button>
+
+                </header>
+
+                <p id="members-loading"
+                   class="members-status"
+                   role="status">
+                    Загрузка участников…
+                </p>
+
+                <div id="members-list"
+                     class="members-list"></div>
+
+                <p id="members-empty"
+                   class="members-empty"
+                   hidden>
+                    Участников пока нет.
+                </p>
+
+            </section>
+
+            <section class="members-section invitations-section">
+
+                <header class="members-section-header">
+
+                    <h2>Активные приглашения</h2>
+
+                </header>
+
+                <p id="invitations-loading"
+                   class="members-status"
+                   role="status">
+                    Загрузка приглашений…
+                </p>
+
+                <div id="invitations-list"
+                     class="members-list"></div>
+
+                <p id="invitations-empty"
+                   class="members-empty"
+                   hidden>
+                    Активных приглашений нет.
+                </p>
+
+            </section>
+
+        </div>
+
+    </main>
+
+</div>
+
+<dialog id="invitation-dialog"
+        class="course-settings-dialog invitation-dialog"
+        aria-labelledby="invitation-title">
+
+    <header class="settings-header">
+
+        <h2 id="invitation-title">
+            Пригласить участника
+        </h2>
+
+        <button id="invitation-close"
+                type="button"
+                class="settings-close"
+                aria-label="Закрыть">×</button>
+
+    </header>
+
+    <form id="invitation-form">
+
+        <p class="settings-description">
+            Создайте одноразовый код приглашения
+            и передайте его будущему участнику курса.
+        </p>
+
+        <div class="form-field">
+
+            <label for="invitation-ttl">
+                Срок действия приглашения
+            </label>
+
+            <select id="invitation-ttl">
+
+                <option value="1">1 час</option>
+                <option value="24" selected>24 часа</option>
+                <option value="72">3 дня</option>
+                <option value="168">7 дней</option>
+
+            </select>
+
+        </div>
+
+        <div class="settings-actions">
+
+            <button id="invitation-cancel"
+                    type="button"
+                    class="settings-secondary">
+                Отмена
+            </button>
+
+            <button id="invitation-create"
+                    type="submit"
+                    class="settings-primary">
+                Создать приглашение
+            </button>
+
+        </div>
+
+    </form>
+
+    <section id="invitation-result" hidden>
+
+        <div class="form-field">
+
+            <label for="created-invitation-code">
+                Код приглашения
+            </label>
+
+            <div class="invitation-code-row">
+
+                <input id="created-invitation-code"
+                       type="text"
+                       readonly
+                       autocomplete="off"
+                       autocapitalize="none"
+                       spellcheck="false">
+
+                <button id="invitation-copy"
+                        class="settings-secondary"
+                        type="button">
+                    Копировать
+                </button>
+
+            </div>
+        </div>
+
+        <p id="invitation-expiration"
+           class="settings-description"></p>
+
+        <div class="invitation-notice">
+
+            <svg viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.7"
+                 stroke-linecap="round"
+                 aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M12 11v5M12 8h.01"/>
+            </svg>
+
+            <p>
+                Скопируйте код перед закрытием окна.
+                Повторно посмотреть его нельзя.
+                Если вы потеряете код, отзовите приглашение
+                и создайте новое.
+            </p>
+
+        </div>
+
+        <div class="settings-actions">
+
+            <button id="invitation-done"
+                    class="settings-primary"
+                    type="button">
+                Закрыть
+            </button>
+
+        </div>
+
+    </section>
+
+    <p id="invitation-error"
+       class="form-error settings-error"
+       role="alert"
+       hidden></p>
+
+    <p id="invitation-status"
+       class="settings-status"
+       role="status"
+       hidden></p>
+
+</dialog>
+
+<dialog id="members-confirm-dialog"
+        class="course-settings-dialog members-confirm-dialog"
+        aria-labelledby="members-confirm-title">
+
+    <header class="settings-header">
+
+        <h2 id="members-confirm-title">
+            Подтверждение
+        </h2>
+
+        <button id="members-confirm-close"
+                class="settings-close"
+                type="button"
+                aria-label="Закрыть">×</button>
+
+    </header>
+
+    <p id="members-confirm-text"
+       class="settings-description"></p>
+
+    <p id="members-confirm-error"
+       class="form-error settings-error"
+       role="alert"
+       hidden></p>
+
+    <div class="settings-actions">
+
+        <button id="members-confirm-cancel"
+                type="button"
+                class="settings-secondary">
+            Отмена
+        </button>
+
+        <button id="members-confirm-submit"
+                type="button"
+                class="settings-danger-solid">
+            Подтвердить
+        </button>
+
+    </div>
+
+</dialog>
+
+</body>
+</html>

@@ -1,0 +1,136 @@
+/* Адрес получателя */
+
+.verify-email-address {
+    display: block;
+
+    margin-top: 6px;
+
+    color: var(--color-text);
+
+    font-weight: 700;
+
+    overflow-wrap: anywhere;
+}
+
+
+/* Повторная отправка */
+
+.verify-resend {
+    margin-top: 24px;
+    padding-top: 20px;
+
+    border-top: 1px solid #e1e7de;
+
+    text-align: center;
+}
+
+
+.verify-resend-title {
+    margin: 0 0 6px;
+
+    color: var(--color-text-secondary);
+
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+
+.verify-resend-button {
+    min-height: 30px;
+
+    padding: 3px 6px;
+
+    border: 0;
+    border-radius: var(--radius-sm);
+
+    background: transparent;
+
+    color: #426d36;
+
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.5;
+
+    font-variant-numeric: tabular-nums;
+
+    cursor: pointer;
+
+    transition:
+        color 0.2s,
+        background-color 0.2s;
+}
+
+
+.verify-resend-button:hover:not(:disabled) {
+    background: var(--color-info-background);
+
+    color: var(--color-primary-hover);
+}
+
+
+.verify-resend-button:focus-visible {
+    outline: 3px solid rgba(85, 157, 69, 0.22);
+    outline-offset: 2px;
+}
+
+
+.verify-resend-button:disabled {
+    color: #78858e;
+
+    cursor: default;
+}
+
+
+.verify-resend-hint {
+    margin: 7px 0 0;
+
+    color: #78858e;
+
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+
+.verify-resend-email-field {
+    margin: 12px 0;
+
+    text-align: left;
+}
+
+
+/* Сообщения */
+
+.verify-resend-status,
+.verify-resend-error {
+    margin: 12px 0 0;
+    padding: 10px 12px;
+
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+
+.verify-resend-status {
+    background: var(--color-info-background);
+
+    border-color: #cfddca;
+
+    color: #426d36;
+}
+
+
+.verify-resend-error {
+    background: #fdf3f3;
+
+    border-color: #ecd1d1;
+
+    color: var(--color-error);
+}
+
+
+.verify-container [hidden] {
+    display: none;
+}
