@@ -1,0 +1,329 @@
+
+.course-workspace-page [hidden] {
+    display: none !important;
+}
+
+.app-content.course-workspace-page {
+    padding: 28px 32px 18px;
+    background: #ffffff;
+}
+
+.app-content.course-workspace-page::before {
+    display: none;
+}
+
+
+/* Возврат к списку курсов */
+
+.app-content.course-workspace-page .course-back {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 6px;
+
+    width: fit-content;
+    margin: 0 0 18px;
+
+    color: var(--color-text-secondary);
+
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 1.5;
+    text-decoration: none;
+
+    transition: color .15s ease;
+}
+
+.course-workspace-page .course-back svg {
+    width: 18px;
+    height: 18px;
+
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.course-workspace-page .course-back:hover {
+    color: var(--color-primary-hover);
+}
+
+
+/* Заголовок курса */
+
+.app-content.course-workspace-page .course-workspace-header {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    flex-shrink: 0;
+    gap: 20px;
+
+    width: 100%;
+    max-width: none;
+
+    margin: 0 0 18px;
+    padding: 0;
+
+    border-bottom: 1px solid #dfe5dd;
+}
+
+.course-workspace-page .course-heading {
+    min-width: 0;
+}
+
+.app-content.course-workspace-page .course-workspace-header h1 {
+    margin: 0;
+
+    color: var(--color-text);
+
+    font-size: 36px;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -.5px;
+
+    overflow-wrap: anywhere;
+}
+
+
+/* Информация о курсе */
+
+.app-content.course-workspace-page .course-workspace-meta {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    margin-top: 10px;
+
+    color: var(--color-text-secondary);
+
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 1.5;
+}
+
+.course-workspace-page #course-faculty {
+    overflow-wrap: anywhere;
+}
+
+.course-workspace-page #course-meta-separator {
+    color: #929c95;
+}
+
+.course-workspace-page #course-access {
+    padding: 0;
+    min-height: 0;
+
+    background: transparent;
+    border-radius: 0;
+
+    color: var(--color-text-secondary);
+
+    font-size: inherit;
+    font-weight: 400;
+}
+
+
+/* Общая строка навигации */
+
+.course-workspace-page .course-workspace-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+
+    width: 100%;
+    min-width: 0;
+
+    padding-bottom: 14px;
+}
+
+
+/* Вкладки */
+
+.app-content.course-workspace-page .workspace-tabs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 32px;
+
+    width: auto;
+    max-width: none;
+    min-width: 0;
+
+    margin: 0;
+    padding: 0;
+
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.app-content.course-workspace-page .workspace-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 40px;
+    padding: 0;
+
+    border: 0;
+    border-radius: 0;
+
+    background: transparent;
+    box-shadow: none;
+
+    color: var(--color-text-secondary);
+
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 1.5;
+    text-decoration: none;
+    white-space: nowrap;
+
+    transition: color .15s ease;
+}
+
+.app-content.course-workspace-page .workspace-tab:hover {
+    background: transparent;
+    color: var(--color-primary-hover);
+}
+
+.app-content.course-workspace-page .workspace-tab.active {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+
+    color: var(--color-primary-hover);
+
+    font-weight: 600;
+}
+
+
+/* Настройки курса */
+
+.course-workspace-page .course-settings-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    gap: 9px;
+
+    min-height: 40px;
+
+    margin: 0 0 0 auto;
+    padding: 0 4px;
+
+    border: 0;
+    border-radius: 6px;
+
+    background: transparent;
+    box-shadow: none;
+
+    color: var(--color-text-secondary);
+
+    font: inherit;
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 1.5;
+
+    cursor: pointer;
+
+    transition: color .15s ease;
+}
+
+.course-workspace-page .course-settings-button svg {
+    display: block;
+
+    width: 20px;
+    height: 20px;
+
+    flex-shrink: 0;
+
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.course-workspace-page .course-settings-button:hover {
+    background: transparent;
+    color: var(--color-primary-hover);
+}
+
+.course-workspace-page .workspace-tab:focus-visible,
+.course-workspace-page .course-settings-button:focus-visible,
+.course-workspace-page .course-back:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 3px;
+}
+
+
+/* Ошибки загрузки курса */
+
+.course-workspace-page #course-error:empty {
+    display: none;
+}
+
+
+/* Адаптация */
+
+@media (max-width: 900px) {
+    .app-content.course-workspace-page {
+        padding: 20px;
+    }
+
+    .app-content.course-workspace-page
+    .course-workspace-header h1 {
+        font-size: 32px;
+    }
+
+    .app-content.course-workspace-page .workspace-tabs {
+        gap: 24px;
+    }
+
+    .app-content.course-workspace-page .workspace-tab {
+        font-size: 17px;
+    }
+}
+
+@media (max-width: 600px) {
+    .course-workspace-page .course-workspace-toolbar {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .app-content.course-workspace-page
+    .course-workspace-header h1 {
+        font-size: 28px;
+    }
+
+    .app-content.course-workspace-page .workspace-tab {
+        font-size: 16px;
+    }
+
+    .app-content.course-workspace-page
+    .course-workspace-meta {
+        font-size: 14px;
+    }
+
+    .app-content.course-workspace-page .course-back {
+        font-size: 14px;
+    }
+
+    .course-workspace-page .course-settings-button {
+        margin-left: 0;
+        font-size: 15px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .course-workspace-page .course-back,
+    .course-workspace-page .workspace-tab,
+    .course-workspace-page .course-settings-button {
+        transition: none;
+    }
+}

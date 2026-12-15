@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Профиль — NSU RAG</title>
+
+    <link rel="stylesheet" href="/static/css/tokens.css">
+    <link rel="stylesheet" href="/static/css/base.css">
+    <link rel="stylesheet" href="/static/css/layout.css">
+    <link rel="stylesheet" href="/static/css/components/sidebar.css">
+    <link rel="stylesheet" href="/static/css/components/card.css">
+    <link rel="stylesheet" href="/static/css/components/form.css">
+    <link rel="stylesheet" href="/static/css/components/course-settings.css">
+
+    <script src="/static/js/profile.js" defer></script>
+</head>
+
+<body>
+<div class="app-layout">
+
+    <aside class="sidebar">
+
+        <a href="courses.html" class="sidebar-logo">
+
+            <span class="sidebar-logo-icon" aria-hidden="true">
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+            </span>
+
+            <span>NSU RAG</span>
+
+        </a>
+
+        <nav class="sidebar-nav"
+             aria-label="Основная навигация">
+
+            <a href="courses.html" class="sidebar-link">
+
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3" y="3" width="7" height="7" rx="1"/>
+                    <rect x="14" y="3" width="7" height="7" rx="1"/>
+                    <rect x="3" y="14" width="7" height="7" rx="1"/>
+                    <rect x="14" y="14" width="7" height="7" rx="1"/>
+                </svg>
+
+                <span>Все курсы</span>
+
+            </a>
+
+            <a href="my-courses.html" class="sidebar-link">
+
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3.5L14.7 8.97L20.74 9.85L16.37 14.11L17.4 20.13L12 17.29L6.6 20.13L7.63 14.11L3.26 9.85L9.3 8.97L12 3.5Z"/>
+                </svg>
+
+                <span>Мои курсы</span>
+
+            </a>
+
+            <a href="profile.html"
+               class="sidebar-link active"
+               aria-current="page">
+
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4"/>
+                    <path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>
+                </svg>
+
+                <span>Профиль</span>
+
+            </a>
+
+        </nav>
+
+        <div class="sidebar-decoration" aria-hidden="true">
+            <div class="sidebar-perch"></div>
+            <div class="sidebar-owl"></div>
+        </div>
+
+    </aside>
+
+    <main class="app-content">
+
+        <header class="page-header">
+            <h1>Профиль</h1>
+        </header>
+
+        <p id="profile-loading" role="status">
+            Загрузка профиля…
+        </p>
+
+        <div id="profile-error" role="alert" hidden>
+
+            <p id="profile-error-message"
+               class="form-error"></p>
+
+            <button id="profile-retry" type="button">
+                Повторить
+            </button>
+
+        </div>
+
+        <section id="profile-content" hidden>
+
+            <h2>Личные данные</h2>
+
+            <p>
+                Имя:
+                <span id="profile-first-name"></span>
+            </p>
+
+            <p>
+                Фамилия:
+                <span id="profile-last-name"></span>
+            </p>
+
+            <p>
+                Электронная почта:
+                <span id="profile-email"></span>
+            </p>
+
+            <p>
+                Роль:
+                <span id="profile-role"></span>
+            </p>
+
+        </section>
+
+        <section>
+
+            <h2>Управление аккаунтом</h2>
+
+            <button id="logout-button" type="button">
+                Выйти из аккаунта
+            </button>
+
+            <button id="delete-account-button"
+                    type="button"
+                    disabled>
+
+                Удалить аккаунт
+
+            </button>
+
+        </section>
+
+    </main>
+
+</div>
+
+<dialog id="delete-account-dialog"
+        class="course-settings-dialog"
+        aria-labelledby="delete-account-title">
+
+    <header class="settings-header">
+
+        <h2 id="delete-account-title">
+            Удаление аккаунта
+        </h2>
+
+        <button id="delete-account-close"
+                type="button"
+                class="settings-close"
+                aria-label="Закрыть">
+
+            ×
+
+        </button>
+
+    </header>
+
+    <p class="settings-description">
+        Ваш аккаунт, принадлежащие вам курсы и связанные
+        материалы будут удалены.
+        Отменить это действие невозможно.
+    </p>
+
+    <form id="delete-account-form"
+          method="dialog"
+          novalidate>
+
+        <div class="form-field">
+
+            <label for="delete-account-password">
+                Введите текущий пароль
+            </label>
+
+            <input id="delete-account-password"
+                   name="password"
+                   type="password"
+                   autocomplete="current-password"
+                   aria-describedby="delete-account-error"
+                   required>
+
+        </div>
+
+        <p id="delete-account-error"
+           class="form-error settings-error"
+           role="alert"
+           hidden></p>
+
+        <p id="delete-account-status"
+           class="settings-status"
+           role="status"
+           hidden>
+
+            Удаление аккаунта…
+
+        </p>
+
+        <div class="settings-actions">
+
+            <button id="delete-account-cancel"
+                    type="button"
+                    class="settings-secondary">
+
+                Отмена
+
+            </button>
+
+            <button id="delete-account-submit"
+                    type="submit"
+                    class="settings-danger-solid"
+                    disabled>
+
+                Удалить аккаунт
+
+            </button>
+
+        </div>
+
+    </form>
+
+</dialog>
+
+</body>
+</html>

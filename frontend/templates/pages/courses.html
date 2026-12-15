@@ -1,262 +1,84 @@
 <!DOCTYPE html>
 <html lang="ru">
-
 <head>
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Все курсы — NSU RAG</title>
-
-    <link
-        rel="stylesheet"
-        href="/static/css/tokens.css"
-    >
-
-    <link
-        rel="stylesheet"
-        href="/static/css/base.css"
-    >
-
-    <link
-        rel="stylesheet"
-        href="/static/css/layout.css"
-    >
-
-    <link
-        rel="stylesheet"
-        href="/static/css/components/sidebar.css"
-    >
-
-    <link
-        rel="stylesheet"
-        href="/static/css/components/card.css"
-    >
-
-    <script
-        src="/static/js/courses.js"
-        defer
-    ></script>
+    <link rel="stylesheet" href="/static/css/tokens.css">
+    <link rel="stylesheet" href="/static/css/base.css">
+    <link rel="stylesheet" href="/static/css/layout.css">
+    <link rel="stylesheet" href="/static/css/components/sidebar.css">
+    <link rel="stylesheet" href="/static/css/components/card.css">
+    <link rel="stylesheet" href="/static/css/components/course-pages.css">
+    <script src="/static/js/all-courses.js" defer></script>
 </head>
-
-<body>
-
+<body class="all-courses-page">
 <div class="app-layout">
-
     <aside class="sidebar">
-
-        <a
-            href="courses.html"
-            class="sidebar-logo"
-        >
-            <span class="sidebar-logo-icon">
-                <span></span>
-                <span></span>
-                <span></span>
-                <span></span>
+        <a href="courses.html" class="sidebar-logo">
+            <span class="sidebar-logo-icon" aria-hidden="true">
+                <span></span><span></span><span></span><span></span>
             </span>
-
             <span>NSU RAG</span>
         </a>
-
-
-        <nav class="sidebar-nav">
-
-            <a
-                href="courses.html"
-                class="sidebar-link active"
-            >
-                <svg
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                >
-                    <rect
-                        x="3"
-                        y="3"
-                        width="7"
-                        height="7"
-                        rx="1"
-                    ></rect>
-
-                    <rect
-                        x="14"
-                        y="3"
-                        width="7"
-                        height="7"
-                        rx="1"
-                    ></rect>
-
-                    <rect
-                        x="3"
-                        y="14"
-                        width="7"
-                        height="7"
-                        rx="1"
-                    ></rect>
-
-                    <rect
-                        x="14"
-                        y="14"
-                        width="7"
-                        height="7"
-                        rx="1"
-                    ></rect>
+        <nav class="sidebar-nav" aria-label="Основная навигация">
+            <a href="courses.html" class="sidebar-link active" aria-current="page">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3" y="3" width="7" height="7" rx="1"/>
+                    <rect x="14" y="3" width="7" height="7" rx="1"/>
+                    <rect x="3" y="14" width="7" height="7" rx="1"/>
+                    <rect x="14" y="14" width="7" height="7" rx="1"/>
                 </svg>
-
                 <span>Все курсы</span>
             </a>
-
-
-            <a
-                href="my-courses.html"
-                class="sidebar-link"
-            >
-                <svg
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                >
-                    <path
-                        d="M12 3.5L14.7 8.97L20.74 9.85L16.37 14.11L17.4 20.13L12 17.29L6.6 20.13L7.63 14.11L3.26 9.85L9.3 8.97L12 3.5Z"
-                    ></path>
+            <a href="my-courses.html" class="sidebar-link">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3.5L14.7 8.97L20.74 9.85L16.37 14.11L17.4 20.13L12 17.29L6.6 20.13L7.63 14.11L3.26 9.85L9.3 8.97L12 3.5Z"/>
                 </svg>
-
                 <span>Мои курсы</span>
             </a>
-
-
-            <a
-                href="profile.html"
-                class="sidebar-link"
-            >
-                <svg
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                >
-                    <circle
-                        cx="12"
-                        cy="8"
-                        r="4"
-                    ></circle>
-
-                    <path
-                        d="M4.5 21a7.5 7.5 0 0 1 15 0"
-                    ></path>
+            <a href="profile.html" class="sidebar-link">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4"/>
+                    <path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>
                 </svg>
-
                 <span>Профиль</span>
             </a>
-
         </nav>
-
-
-        <div
-            class="sidebar-decoration"
-            aria-hidden="true"
-        >
+        <div class="sidebar-decoration" aria-hidden="true">
             <div class="sidebar-perch"></div>
             <div class="sidebar-owl"></div>
         </div>
-
     </aside>
-
-
     <main class="app-content">
-
         <header class="page-header">
-
             <div>
-                <h1>
-                    Все курсы
-                </h1>
-
-                <p>
-                    Доступные вам учебные курсы
-                </p>
+                <h1>Все курсы</h1>
+                <p>Каталог публичных учебных курсов</p>
             </div>
-
         </header>
-
-
-        <div class="course-search">
-
-            <svg
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-            >
-                <circle
-                    cx="11"
-                    cy="11"
-                    r="7"
-                ></circle>
-
-                <path
-                    d="m20 20-4-4"
-                ></path>
-            </svg>
-
-            <input
-                type="search"
-                id="course-search"
-                placeholder="Поиск по курсам"
-                autocomplete="off"
-            >
-
-        </div>
-
-
-        <p
-            id="courses-error"
-            class="page-error"
-        ></p>
-
-
-        <section
-            id="courses-grid"
-            class="course-grid"
-            aria-live="polite"
-        ></section>
-
-
-        <div
-            id="courses-empty"
-            class="courses-empty"
-            hidden
-        >
-
-            <div class="courses-empty-icon">
-
-                <svg
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                >
-                    <path
-                        d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"
-                    ></path>
-
-                    <path
-                        d="M4 5.5v16"
-                    ></path>
+        <div class="courses-toolbar">
+            <div class="course-search">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>
                 </svg>
-
+                <input type="search" id="course-search" aria-label="Поиск по курсам"
+                       placeholder="Поиск по названию, факультету или владельцу" autocomplete="off">
             </div>
-
-            <h2>
-                Курсы не найдены
-            </h2>
-
-            <p>
-                Попробуйте изменить поисковый запрос.
-            </p>
-
         </div>
-
+        <p id="courses-status" class="courses-status" role="status"></p>
+        <div id="courses-error" class="page-error" role="alert" hidden>
+            <p id="courses-error-message"></p>
+            <button type="button" id="courses-retry" class="secondary-action">Повторить</button>
+        </div>
+        <section id="courses-results" aria-label="Список публичных курсов" aria-busy="true">
+            <div id="courses-grid" class="course-grid"></div>
+            <div id="courses-empty" class="courses-empty" hidden>
+                <h2 id="empty-title"></h2>
+                <p id="empty-description"></p>
+            </div>
+        </section>
     </main>
-
 </div>
-
 </body>
-
 </html>
