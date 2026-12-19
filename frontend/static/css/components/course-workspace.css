@@ -327,3 +327,39 @@
         transition: none;
     }
 }
+
+@media (max-width: 760px) {
+    .app-layout:has(.course-workspace-page) .sidebar {
+        position: static;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 54px;
+        padding: 0 10px;
+    }
+    .app-layout:has(.course-workspace-page) :is(.sidebar-decoration, .sidebar-logo, .sidebar-link svg) {
+        display: none;
+    }
+    .app-layout:has(.course-workspace-page) .sidebar-nav { flex-direction: row; gap: 4px; }
+    .app-layout:has(.course-workspace-page) .sidebar-link {
+        font-size: 14px;
+        padding: 0 10px;
+        min-height: 38px;
+    }
+    .app-content.course-workspace-page {
+        margin-left: 0;
+        padding: 14px;
+        min-height: calc(100dvh - 54px);
+    }
+    .app-content.course-workspace-page:has(> .chat-workspace) { height: calc(100dvh - 54px); }
+    .app-content.course-workspace-page .workspace-tabs { gap: 6px 15px; }
+    .app-content.course-workspace-page .course-workspace-header { gap: 10px; margin-bottom: 10px; }
+    .app-content.course-workspace-page .course-workspace-header h1 { font-size: 24px; }
+    .course-workspace-page .course-workspace-toolbar { padding-bottom: 8px; }
+    .app-content.course-workspace-page .workspace-tab { font-size: 14px; min-height: 32px; }
+}
+
+.course-workspace-page .form-error:not(:empty) {
+    margin-bottom: 12px;
+}

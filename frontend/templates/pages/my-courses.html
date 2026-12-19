@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="/static/css/components/my-courses.css">
     <link rel="stylesheet" href="/static/css/components/course-settings.css">
 
+    <script src="/static/js/api.js" defer></script>
     <script src="/static/js/my-courses.js" defer></script>
 </head>
 
@@ -133,7 +134,7 @@
                     Владею
 
                     <span id="owned-count"
-                          class="course-count">—</span>
+                          class="course-count" style="visibility: hidden" aria-live="polite"></span>
 
                 </button>
 
@@ -145,7 +146,7 @@
                     Состою
 
                     <span id="joined-count"
-                          class="course-count">—</span>
+                          class="course-count" style="visibility: hidden" aria-live="polite"></span>
 
                 </button>
 

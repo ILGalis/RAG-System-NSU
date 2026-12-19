@@ -16,10 +16,6 @@
         teacher: "Преподаватель"
     };
 
-    function getAccessToken() {
-        return localStorage.getItem("access_token");
-    }
-
     function clearPassword() {
         const input = $("delete-account-password");
 
@@ -37,6 +33,7 @@
             "user_email",
             "user_first_name",
             "user_last_name",
+            "registration_id",
             "pending_email",
             "pending_password"
         ];
@@ -57,79 +54,8 @@
         window.location.replace("login.html");
     }
 
-    async function request(options = {}) {
-        const token = getAccessToken();
-
-        if (!token) {
-            logout();
-            throw new Error("Требуется авторизация.");
-        }
-
-        let response;
-
-        try {
-            response = await fetch("/auth/me", {
-                ...options,
-                cache: "no-store",
-
-                headers: {
-                    ...options.headers,
-                    Authorization: `Bearer ${token}`
-                }
-            });
-
-        } catch {
-            throw new Error(
-                "Не удалось подключиться к серверу."
-            );
-        }
-
-        if (
-            state.leaving ||
-            token !== getAccessToken()
-        ) {
-            throw new Error("Сессия изменилась.");
-        }
-
-        if (response.status === 204) {
-            return null;
-        }
-
-        const data = await response.json()
-            .catch(() => null);
-
-        if (response.status === 401) {
-            if (
-                options.method === "DELETE" &&
-                data?.error?.code === "invalid_password"
-            ) {
-                throw new Error("Неверный пароль.");
-            }
-
-            logout();
-
-            throw new Error("Сессия истекла.");
-        }
-
-        if (!response.ok) {
-            if (response.status === 429) {
-                throw new Error(
-                    "Слишком много запросов. Попробуйте позднее."
-                );
-            }
-
-            if (response.status === 403) {
-                throw new Error(
-                    "Недостаточно прав для выполнения операции."
-                );
-            }
-
-            throw new Error(
-                "Не удалось выполнить запрос."
-            );
-        }
-
-        return data;
+    function request(options) {
+        return NsuApi.request("/auth/me", options);
     }
 
     function showProfileError(message = "") {
