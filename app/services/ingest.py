@@ -8,7 +8,7 @@ from sqlalchemy.orm.exc import ObjectDeletedError, StaleDataError
 from app.core.ids import document_id_str, space_id_str
 from app.rag.embeddings import MLXEmbeddingBackend
 from app.rag.integration import RAGApplication, RAGOperationError
-from app.rag.llm import OpenRouterProvider
+from app.rag.llm import DeepSeekProvider
 from app.rag.vector_store import VectorStore
 from app.services.qdrant_cleanup import delete_document_points
 from backend.core.config import settings
@@ -32,7 +32,7 @@ def get_rag_app() -> RAGApplication:
 
                 embedding = MLXEmbeddingBackend()
                 http_client = httpx.Client()
-                provider = OpenRouterProvider(http_client)
+                provider = DeepSeekProvider(http_client)
 
                 _app = RAGApplication(embedding=embedding, store=store, provider=provider)
     return _app

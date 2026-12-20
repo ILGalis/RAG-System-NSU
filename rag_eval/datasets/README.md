@@ -9,7 +9,12 @@ Place the matching DOCX in storage/eval/методичка_рец.docx. The curr
 uses original Qwen/Qwen3-Embedding-4B weights with dependencies from
 requirements-embeddings.txt. Historical results used the older MLX index.
 
-Run source and answer validation with an exported OPENROUTER_API_KEY:
+Answer validation uses the [DeepSeek API](https://api-docs.deepseek.com/)
+directly with the `deepseek-flash` model, JSON output and thinking disabled.
+Export `DEEPSEEK_API_KEY` in the shell that runs the evaluation.
+Keep the key out of version control and leave its value blank in `.env.example`.
+
+Run source and answer validation:
 
 ```sh
 .venv/bin/python -m rag_eval.answers --source storage/eval/методичка_рец.docx --dataset rag_eval/datasets/week7_study_guide.json > storage/eval/answer-sources-original.jsonl
