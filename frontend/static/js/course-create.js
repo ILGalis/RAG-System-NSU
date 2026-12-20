@@ -11,81 +11,7 @@
     let uploadingEntry = null;
     let creationUncertain = false;
 
-    const maxFileSize = 20 * 1024 * 1024;
-    const extensions = /\.(pdf|docx|txt)$/i;
-
-    function redirectToLogin() {
-        for (const key of [
-            "access_token", "token_type", "user_id", "user_role",
-            "user_email", "user_first_name", "user_last_name"
-        ]) {
-            localStorage.removeItem(key);
-        }
-
-        window.location.href = "login.html";
-    }
-
-    async function request(path, options = {}, allowEmpty = false) {
-        const token = localStorage.getItem("access_token");
-
-        if (!token) {
-            redirectToLogin();
-            throw new Error("Требуется авторизация.");
-        }
-
-        let response;
-
-        try {
-            response = await fetch(path, {
-                ...options,
-                headers: {
-                    ...options.headers,
-                    Authorization: `Bearer ${token}`
-                }
-            });
-        } catch {
-            const error = new Error(
-                "Не удалось подключиться к серверу."
-            );
-
-            error.uncertain = true;
-            throw error;
-        }
-
-        if (response.status === 401) {
-            redirectToLogin();
-            throw new Error("Сессия истекла.");
-        }
-
-        const data = await response.json().catch(() => null);
-
-        if (!response.ok) {
-            const details = Array.isArray(data?.detail)
-                ? data.detail.map((item) => item.msg)
-                    .filter(Boolean).join(". ")
-                : data?.detail;
-
-            const error = new Error(
-                data?.error?.message ||
-                (typeof details === "string" ? details : null) ||
-                "Не удалось выполнить запрос."
-            );
-
-            error.uncertain = response.status >= 500;
-            throw error;
-        }
-
-        if (data === null && !allowEmpty) {
-            const error = new Error(
-                "Некорректный ответ сервера."
-            );
-
-            error.uncertain = true;
-            throw error;
-        }
-
-        return data;
-    }
+    const request = NsuApi.request;
 
     function showError(message, retry = false) {
         $("course-create-error-message").textContent = message;
@@ -106,17 +32,7 @@
         );
     }
 
-    function formatSize(size) {
-        if (size < 1024) {
-            return `${size} Б`;
-        }
-
-        if (size < 1024 * 1024) {
-            return `${(size / 1024).toFixed(1)} КБ`;
-        }
-
-        return `${(size / (1024 * 1024)).toFixed(1)} МБ`;
-    }
+    const formatSize = CourseFiles.size;
 
     function showFileError(message) {
         const element = $("course-file-error");
@@ -226,16 +142,9 @@
         const errors = [];
 
         for (const file of incoming) {
-            if (!extensions.test(file.name)) {
-                errors.push(
-                    `${file.name}: поддерживаются только PDF, DOCX и TXT.`
-                );
-            } else if (file.size === 0) {
-                errors.push(`${file.name}: файл пустой.`);
-            } else if (file.size > maxFileSize) {
-                errors.push(
-                    `${file.name}: максимальный размер — 20 МБ.`
-                );
+            const error = CourseFiles.validate(file);
+            if (error) {
+                errors.push(file.name + " — " + error);
             } else if (!files.some(({ file: existing }) =>
                 existing.name === file.name &&
                 existing.size === file.size &&
@@ -335,17 +244,19 @@
             render();
 
             const body = new FormData();
-            body.append("file", entry.file);
+            CourseFiles.append(body, entry.file);
 
             try {
-                await request(
+                const saved = await request(
                     `/spaces/${encodeURIComponent(createdCourseId)}/documents`,
                     {
                         method: "POST",
                         body
-                    },
-                    true
+                    }
                 );
+                if (!saved?.id) {
+                    throw Object.assign(new Error("Загрузка не подтверждена."), { uncertain: true });
+                }
 
                 entry.status = "uploaded";
             } catch (error) {
@@ -363,7 +274,7 @@
                         " Проверьте наличие файла в материалах курса.";
                 }
 
-                if (!localStorage.getItem("access_token")) {
+                if ([401, 403, 404, 429].includes(error.status) || !localStorage.getItem("access_token")) {
                     break;
                 }
             } finally {
@@ -399,6 +310,7 @@
         render();
 
         try {
+            CourseFiles.configure($("course-files"), $("course-file-hint"));
             const user = await request("/auth/me");
 
             if (

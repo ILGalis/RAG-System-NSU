@@ -13,54 +13,7 @@
             course.owner_id === currentUser.id;
     }
 
-    async function request(path, options = {}) {
-        const token = getAccessToken();
-
-        if (!token) {
-            window.location.replace("../login.html");
-            throw new Error("Требуется авторизация.");
-        }
-
-        let response;
-
-        try {
-            response = await fetch(path, {
-                ...options,
-                cache: "no-store",
-                headers: {
-                    ...options.headers,
-                    Authorization: `Bearer ${token}`
-                }
-            });
-        } catch {
-            throw new Error(
-                "Не удалось подключиться к серверу."
-            );
-        }
-
-        if (response.status === 401) {
-            clearAuthData();
-            window.location.replace("../login.html");
-            throw new Error("Сессия истекла.");
-        }
-
-        if (response.status === 204) {
-            return null;
-        }
-
-        const data = await readCourseResponse(response);
-
-        if (!response.ok) {
-            throw new Error(
-                getCourseErrorMessage(
-                    data,
-                    "Не удалось выполнить запрос."
-                )
-            );
-        }
-
-        return data;
-    }
+    const request = NsuApi.request;
 
     function showError(message = "") {
         $("settings-error").textContent = message;
@@ -212,6 +165,7 @@
                 { method: "DELETE" }
             );
 
+            sessionStorage.setItem("course_notice", "Курс удалён.");
             window.location.replace("../my-courses.html");
 
         } catch (error) {
@@ -470,7 +424,7 @@
         );
     }
 
-    document.addEventListener("course:loaded", async event => {
+    document.addEventListener("course:loaded", event => {
         course = event.detail;
 
         const button = $("course-settings-button");
@@ -479,16 +433,8 @@
 
         button.hidden = true;
 
-        if (course.owner_id !== getCurrentUserId()) return;
-
-        try {
-            currentUser = await request("/auth/me");
-
-            button.hidden = !isOwner();
-
-        } catch {
-            currentUser = null;
-        }
+        currentUser = courseUser;
+        button.hidden = !isOwner();
     });
 
     initSettings();

@@ -670,3 +670,52 @@
 .chat-composer {
     padding: 12px 10px 4px;
 }
+.source-preview {
+    grid-template-rows: minmax(56px,auto) auto auto minmax(0, 1fr);
+    grid-template-areas: "name toolbar download close"
+                         "quote quote quote quote"
+                         "status status status status"
+                         "document document document document";
+}
+.source-preview-heading p:not(:empty) {
+    display: block;
+    margin: 2px 0 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 12px;
+    color: var(--color-text-secondary);
+}
+.source-preview-quote:not([hidden]) {
+    display: block;
+    grid-area: quote;
+    background: #f4f9f2;
+    border-top: 1px solid #e1eadf;
+    max-height: 16dvh;
+    overflow: auto;
+    padding: 10px 15px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #375432;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+@media (max-width: 1120px) {
+    .chat-workspace .source-preview {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        width: 100%;
+    }
+    .chat-workspace:has(.source-preview:not([hidden])) .chat-shell { visibility: hidden; }
+}
+@media (max-width: 600px) {
+    .source-preview {
+        grid-template-rows: auto auto auto auto minmax(0,1fr);
+        grid-template-areas: "name name download close"
+            "toolbar toolbar toolbar toolbar" "quote quote quote quote"
+            "status status status status" "document document document document";
+    }
+    .source-preview-heading { padding-block: 10px; }
+    .source-text-document, .source-word-document { padding: 16px; }
+}

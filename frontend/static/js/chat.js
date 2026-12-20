@@ -9,69 +9,7 @@ const CHAT_API = {
 let chatSending = false;
 
 
-/* Данные страницы */
-
-function getChatSpaceId() {
-    const params = new URLSearchParams(window.location.search);
-
-    return params.get("space_id");
-}
-
-
-function getChatAccessToken() {
-    return localStorage.getItem("access_token");
-}
-
-
-function clearChatAuthData() {
-    localStorage.removeItem("access_token");
-    localStorage.removeItem("token_type");
-    localStorage.removeItem("user_id");
-    localStorage.removeItem("user_role");
-    localStorage.removeItem("user_email");
-    localStorage.removeItem("user_first_name");
-    localStorage.removeItem("user_last_name");
-}
-
-
-/* Ответ API */
-
-async function readChatResponse(response) {
-    try {
-        return await response.json();
-    } catch {
-        return {};
-    }
-}
-
-
-function getChatErrorMessage(response, data) {
-    if (response.status === 404 || response.status === 405) {
-        return "Сервис ответов пока не подключён к backend.";
-    }
-
-    if (response.status === 429) {
-        return "Сервис временно занят. Попробуйте отправить вопрос ещё раз.";
-    }
-
-    if (data?.error?.message) {
-        return data.error.message;
-    }
-
-    if (typeof data?.detail === "string") {
-        return data.detail;
-    }
-
-    if (Array.isArray(data?.detail)) {
-        return data.detail
-            .map((item) => item.msg)
-            .filter(Boolean)
-            .join(". ");
-    }
-
-    return "Не удалось получить ответ.";
-}
-
+let chatReady = false;
 
 /* Состояние */
 
@@ -124,7 +62,7 @@ function updateChatSubmitState() {
     }
 
     button.disabled =
-        chatSending ||
+        !chatReady || chatSending ||
         !textarea.value.trim();
 }
 
@@ -174,63 +112,47 @@ function createUserMessage(question) {
 }
 
 
-function getSourcePages(source) {
-    if (!Array.isArray(source.page_numbers)) {
-        return [];
-    }
-
-    return [...new Set(source.page_numbers.filter(
-        (page) => Number.isSafeInteger(page) && page > 0
-    ))];
+function sourceButton(source, text, className) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = className;
+    button.textContent = text;
+    button.title = "Открыть источник — " + (source.source_name || "Документ");
+    button.disabled = !source.document_id;
+    button.addEventListener("click", () => openSourcePreview(source, button));
+    return button;
 }
-
-
-function createSourceElement(source) {
-    const element = document.createElement("button");
-    const pages = getSourcePages(source);
-    const name = source.source_name || "Документ";
-
-    element.type = "button";
-    element.className = "chat-source";
-
-    element.textContent = `Источник: ${name}${
-        pages.length ? ` — стр. ${pages.join(", ")}` : ""
-    }`;
-
-    element.addEventListener("click", () => openSourcePreview(source));
-
-    return element;
-}
-
 
 function createSourceGroup(source) {
     const group = document.createElement("div");
-
     group.className = "chat-source-group";
-    group.append(createSourceElement(source));
+    const name = source.source_name || "Документ";
+    const ref = source.ref ? "[" + source.ref + "] " : "";
+    const caption = [ref + name, CourseFiles.reference(source)].filter(Boolean).join(" · ");
+    group.append(sourceButton(source, caption, "chat-source"));
 
-    const quotes = [source.quote];
-
-    if (Array.isArray(source.supporting_quotes)) {
-        source.supporting_quotes.forEach((item) => {
-            quotes.push(item?.quote);
-        });
+    const additional = Array.isArray(source.supporting_quotes) ? source.supporting_quotes : [];
+    for (const part of [source, ...additional]) {
+        if (typeof part?.quote !== "string" || !part.quote.trim()) continue;
+        const quote = document.createElement("blockquote");
+        quote.className = "chat-source-quote";
+        const selected = {
+            ...source, quote: part.quote,
+            quote_start_char: part.quote_start_char, quote_end_char: part.quote_end_char
+        };
+        quote.append(sourceButton(selected, part.quote, "chat-quote-button"));
+        group.append(quote);
     }
-
-    quotes.forEach((quote) => {
-        if (typeof quote !== "string" || !quote.trim()) {
-            return;
-        }
-
-        const element = document.createElement("blockquote");
-
-        element.className = "chat-source-quote";
-        element.textContent = quote;
-
-        group.append(element);
-    });
-
     return group;
+}
+
+function appendAnswer(element, text, sources) {
+    // Маркеры локальны для ответа. Не интерпретируем текст модели как HTML.
+    const byRef = new Map(sources.map(source => [source.ref, source]));
+    for (const part of text.split(/(\[S\d+\])/g)) {
+        const source = /^\[S\d+\]$/.test(part) && byRef.get(part.slice(1, -1));
+        element.append(source ? sourceButton(source, part, "chat-citation") : part);
+    }
 }
 
 
@@ -256,23 +178,18 @@ function createAssistantMessage(data) {
 
     answer.className = "chat-answer";
 
-    answer.textContent = String(
-        data.answer ||
-        "В материалах этого пространства недостаточно информации для ответа."
-    );
-
+    const references = data.found && Array.isArray(data.sources)
+        ? data.sources.filter(source => source && typeof source === "object") : [];
+    appendAnswer(answer, data.answer ||
+        "В материалах курса недостаточно информации для ответа.", references);
     body.append(answer);
 
-    if (
-        data.found &&
-        Array.isArray(data.sources) &&
-        data.sources.length
-    ) {
+    if (references.length) {
         const sources = document.createElement("div");
 
         sources.className = "chat-sources";
 
-        data.sources.forEach((source) => {
+        references.forEach((source) => {
             sources.append(createSourceGroup(source));
         });
 
@@ -306,21 +223,7 @@ function appendChatMessage(element) {
 /* Отправка вопроса */
 
 async function sendChatQuestion(question) {
-    const spaceId = getChatSpaceId();
-    const token = getChatAccessToken();
-
-    if (!spaceId) {
-        showChatError("Курс не выбран.");
-
-        return;
-    }
-
-    if (!token) {
-        window.location.href = "../login.html";
-
-        return;
-    }
-
+    const spaceId = getSpaceId();
     clearChatError();
     hideChatEmptyState();
 
@@ -329,45 +232,23 @@ async function sendChatQuestion(question) {
     setChatLoading(true);
 
     try {
-        const response = await fetch(
-            CHAT_API.ask(spaceId),
-            {
-                method: "POST",
-
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${token}`
-                },
-
-                body: JSON.stringify({
-                    question
-                })
-            }
-        );
-
-        if (response.status === 401) {
-            clearChatAuthData();
-
-            window.location.href = "../login.html";
-
-            return;
+        const data = await NsuApi.request(CHAT_API.ask(spaceId), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question })
+        });
+        if (typeof data.found !== "boolean" || typeof data.answer !== "string" ||
+            (data.found && !data.answer.trim())) {
+            throw new Error("Сервер вернул неполный ответ. Попробуйте ещё раз.");
         }
-
-        const data = await readChatResponse(response);
-
-        if (!response.ok) {
-            showChatError(
-                getChatErrorMessage(response, data)
-            );
-
-            return;
-        }
-
         appendChatMessage(createAssistantMessage(data));
-
-    } catch {
-        showChatError("Не удалось подключиться к серверу.");
-
+    } catch (error) {
+        showChatError(error.message);
+        const textarea = document.getElementById("chat-question");
+        if (!textarea.value) {
+            textarea.value = question;
+            resizeChatTextarea();
+        }
     } finally {
         setChatLoading(false);
     }
@@ -410,7 +291,7 @@ function initChatPage() {
     form.addEventListener("submit", (event) => {
         event.preventDefault();
 
-        if (chatSending) {
+        if (!chatReady || chatSending) {
             return;
         }
 
@@ -434,3 +315,8 @@ function initChatPage() {
 
 
 document.addEventListener("DOMContentLoaded", initChatPage);
+
+document.addEventListener("course:loaded", () => {
+    chatReady = true;
+    updateChatSubmitState();
+});

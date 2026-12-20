@@ -617,3 +617,92 @@
         transform: rotate(360deg);
     }
 }
+/* Список и очередь прокручиваются независимо. */
+.materials-layout {
+    max-width: 1360px;
+    grid-template-columns: minmax(290px, .82fr) minmax(410px, 1.18fr);
+}
+.materials-card { min-width: 0; padding: 22px; }
+.materials-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+.materials-search {
+    display: block;
+    width: 100%;
+    margin-bottom: 16px;
+    min-width: 0;
+    height: 38px;
+    font: inherit;
+    font-size: 14px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid #d5dfd1;
+    color: var(--color-text);
+    background-color: white;
+}
+.materials-list, #upload-queue, #upload-error {
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #bfcebb transparent;
+    overscroll-behavior: contain;
+}
+.materials-list { max-height: max(320px, calc(100dvh - 420px)); }
+.material-item { flex: none; }
+.material-item-header { align-items: center; }
+.material-item-name {
+    padding: 0;
+    border: none;
+    background: transparent;
+    text-align: left;
+    line-height: 1.4;
+    cursor: pointer;
+}
+.material-item-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.material-item-icon { width: 44px; font-size: 12px; font-weight: 700; }
+.material-status[data-status="pending"], .material-status[data-status="processing"] { color: #88590b; }
+.material-status[data-status="ready"] { color: #36712c; }
+.materials-upload-card .file-drop-zone { min-height: 144px; padding: 18px; }
+.file-drop-zone:has(+ input:focus-visible) { outline: 2px solid var(--color-primary); }
+.file-drop-zone:has(+ input:disabled) { opacity: .65; cursor: default; }
+#upload-queue { max-height: clamp(150px, 26dvh, 345px); }
+#upload-queue .selected-file { margin-top: 8px; }
+.selected-file-info { flex-direction: column; align-items: start; gap: 4px; }
+.selected-file-info strong { max-width: 100%; }
+.selected-file-info small { font-size: 12px; }
+#upload-error { margin: 10px 0 0; max-height: 100px; white-space: pre-line; overflow-wrap: anywhere; }
+#materials-notice, #upload-summary {
+    color: #356b2e;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+    line-height: 1.45;
+    margin: 12px 0;
+}
+#materials-notice:empty, #upload-summary:empty { display: none; }
+#delete-material-dialog { width: min(440px, calc(100% - 24px)); }
+#delete-material-dialog h2 { margin: 0; font-size: 21px; }
+#delete-material-dialog p { line-height: 1.5; font-size: 15px; }
+#delete-material-name { overflow-wrap: anywhere; font-weight: 600; }
+#delete-material-dialog .material-action { padding: 9px 16px; font-size: 14px; }
+#delete-material-dialog .material-action-delete { background: #ad3636; color: white; border-color: #ad3636; }
+#material-preview-dialog {
+    width: min(960px, 95vw);
+    height: 91dvh;
+    padding: 0;
+    border: none;
+    border-radius: 12px;
+}
+#material-preview-dialog::backdrop { background: rgba(25,41,21,.4); }
+@media (max-width: 1060px) {
+    .materials-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 580px) {
+    .materials-card { padding: 14px; }
+    .material-item-icon { display: none; }
+    .material-item { padding: 11px; }
+    .material-actions { gap: 0; }
+    .materials-heading h2 { font-size: 18px; }
+}
