@@ -9,51 +9,51 @@ logger = logging.getLogger(__name__)
 COLLECTION = "rag_chunks_v1"
 
 
-def _client() -> QdrantClient:
-    return QdrantClient(url=settings.qdrant_url)
+def _delete_points(filter_: models.Filter, *, context: str) -> None:
+    client = None
+    try:
+        client = QdrantClient(
+            url=settings.qdrant_url,
+            timeout=60.0,
+            check_compatibility=False,
+        )
+        if not client.collection_exists(COLLECTION):
+            return
+        client.delete(
+            collection_name=COLLECTION,
+            points_selector=models.FilterSelector(filter=filter_),
+            wait=True,
+        )
+    except Exception:
+        logger.exception("qdrant cleanup failed: %s", context)
+    finally:
+        if client is not None:
+            try:
+                client.close()
+            except Exception:
+                logger.exception("qdrant client close failed: %s", context)
 
 
 def delete_document_points(space_id: str, document_id: str) -> None:
-    """Удаляет все точки документа из Qdrant по payload (space_id, document_id).
-    Сейчас — прямой вызов Qdrant по схеме payload из vector_store.py.
-    РЕВЬЮЕР ПРОВЕРЬ НЕ НУЖНО ЛИ В(участнику) РАСШИРЯТЬ КОНТРАКТ СО МНОЙ????
-    """
-    client = _client()
-    try:
-        if not client.collection_exists(COLLECTION):
-            return
-        client.delete(
-            collection_name=COLLECTION,
-            points_selector=models.FilterSelector(
-                filter=models.Filter(must=[
-                    models.FieldCondition(key="space_id", match=models.MatchValue(value=space_id)),
-                    models.FieldCondition(key="document_id", match=models.MatchValue(value=document_id)),
-                ])
+    _delete_points(
+        models.Filter(must=[
+            models.FieldCondition(
+                key="space_id", match=models.MatchValue(value=space_id)
             ),
-            wait=True,
-        )
-    except Exception:
-        logger.exception("qdrant cleanup failed space=%s document=%s", space_id, document_id)
-    finally:
-        client.close()
+            models.FieldCondition(
+                key="document_id", match=models.MatchValue(value=document_id)
+            ),
+        ]),
+        context=f"space_id={space_id} document_id={document_id}",
+    )
 
 
 def delete_space_points(space_id: str) -> None:
-    """Удаляет все точки пространства из Qdrant."""
-    client = _client()
-    try:
-        if not client.collection_exists(COLLECTION):
-            return
-        client.delete(
-            collection_name=COLLECTION,
-            points_selector=models.FilterSelector(
-                filter=models.Filter(must=[
-                    models.FieldCondition(key="space_id", match=models.MatchValue(value=space_id)),
-                ])
+    _delete_points(
+        models.Filter(must=[
+            models.FieldCondition(
+                key="space_id", match=models.MatchValue(value=space_id)
             ),
-            wait=True,
-        )
-    except Exception:
-        logger.exception("qdrant cleanup failed space=%s", space_id)
-    finally:
-        client.close()
+        ]),
+        context=f"space_id={space_id}",
+    )
