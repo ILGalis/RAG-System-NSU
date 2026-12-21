@@ -25,13 +25,13 @@ class LLMRateLimit(LLMError):
         self.retry_after = retry_after
 
 
-class OpenRouterProvider:
-    model = "deepseek/deepseek-v4.1-flash"
+class DeepSeekProvider:
+    model = "deepseek-flash"
 
     def __init__(self, client: httpx.Client, *, timeout: float = 30.0) -> None:
-        self._api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
+        self._api_key = os.getenv("DEEPSEEK_API_KEY", "").strip()
         if not self._api_key:
-            raise ValueError("Set OPENROUTER_API_KEY")
+            raise ValueError("Set DEEPSEEK_API_KEY")
         if not math.isfinite(timeout) or timeout <= 0:
             raise ValueError("timeout must be positive and finite")
         self._client = client
@@ -40,15 +40,14 @@ class OpenRouterProvider:
     def complete(self, messages: Sequence[dict[str, str]]) -> str:
         try:
             response = self._client.post(
-                "https://openrouter.ai/api/v1/chat/completions",
+                "https://api.deepseek.com/chat/completions",
                 headers={"Authorization": f"Bearer {self._api_key}"},
                 json={
                     "model": self.model,
                     "messages": list(messages),
                     "stream": False,
                     "response_format": {"type": "json_object"},
-                    "reasoning": {"effort": "none"},
-                    "provider": {"require_parameters": True},
+                    "thinking": {"type": "disabled"},
                     "max_tokens": 1024,
                 },
                 timeout=self._timeout,

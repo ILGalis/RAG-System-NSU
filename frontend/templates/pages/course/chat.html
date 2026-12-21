@@ -17,6 +17,8 @@
     <link rel="stylesheet" href="/static/css/components/course-settings.css">
     <link rel="stylesheet" href="/static/css/components/course-workspace.css">
 
+    <script src="/static/js/api.js" defer></script>
+    <script src="/static/js/documents.js" defer></script>
     <script src="/static/js/course.js" defer></script>
     <script src="/static/js/chat.js" defer></script>
     <script src="/static/js/source-preview.js" defer></script>
@@ -141,7 +143,7 @@
         </header>
 
         <p id="course-error"
-           class="page-error"
+           class="form-error page-error"
            role="alert"></p>
 
         <div class="chat-workspace">
@@ -195,7 +197,7 @@
                 <div class="chat-composer">
 
                     <p id="chat-error"
-                       class="chat-error"
+                       class="form-error chat-error"
                        role="alert"></p>
 
                     <form id="chat-form" class="chat-form">

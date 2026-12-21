@@ -24,80 +24,6 @@ function setSourcePreviewStatus(message, isError = false) {
 }
 
 
-function getSourceDocumentUrl(source) {
-    const spaceId = getChatSpaceId();
-    const documentId = String(source.document_id ?? "");
-
-    if (
-        !/^[1-9]\d*$/.test(spaceId || "") ||
-        !/^[1-9]\d*$/.test(documentId)
-    ) {
-        throw new Error(
-            "Не указан идентификатор документа или курса."
-        );
-    }
-
-    return `/spaces/${encodeURIComponent(spaceId)}/documents/${encodeURIComponent(documentId)}/download`;
-}
-
-
-async function fetchSourceDocument(source, signal) {
-    const token = getChatAccessToken();
-
-    if (!token) {
-        window.location.href = "../login.html";
-
-        throw new Error("Требуется авторизация.");
-    }
-
-    const response = await fetch(
-        getSourceDocumentUrl(source),
-        {
-            headers: {
-                Authorization: `Bearer ${token}`
-            },
-
-            cache: "no-store",
-
-            signal
-        }
-    );
-
-    if (response.status === 401) {
-        clearChatAuthData();
-
-        window.location.href = "../login.html";
-
-        throw new Error("Сессия истекла.");
-    }
-
-    if (!response.ok) {
-        const data = await readChatResponse(response);
-        const message = data?.error?.message;
-
-        if (response.status === 403) {
-            throw Object.assign(
-                new Error("Нет доступа к документу."),
-                { status: 403 }
-            );
-        }
-
-        if (response.status === 404) {
-            throw Object.assign(
-                new Error(message || "Документ не найден."),
-                { status: 404 }
-            );
-        }
-
-        throw new Error(
-            message || "Не удалось получить документ."
-        );
-    }
-
-    return response.blob();
-}
-
-
 /* Состояние панели */
 
 function resetSourcePreview() {
@@ -137,49 +63,15 @@ function closeSourcePreview() {
     resetSourcePreview();
 
     getSourcePreviewElement("").hidden = true;
+    const dialog = document.getElementById("material-preview-dialog");
+    if (dialog?.open) dialog.close();
 
     if (sourcePreviewTrigger?.isConnected) {
-        sourcePreviewTrigger.focus();
+        sourcePreviewTrigger.focus({ preventScroll: true });
+        sourcePreviewTrigger.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
 
     sourcePreviewTrigger = null;
-}
-
-
-/* Форматы документов */
-
-function getSourceFormat(source, blob) {
-    const mime = blob.type
-        .split(";")[0]
-        .toLowerCase();
-
-    if (mime === "application/pdf") {
-        return "pdf";
-    }
-
-    if (
-        mime ===
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-    ) {
-        return "docx";
-    }
-
-    if (mime === "text/plain") {
-        return "txt";
-    }
-
-    if (!mime || mime === "application/octet-stream") {
-        const extension = String(source.source_name || "")
-            .split(".")
-            .pop()
-            .toLowerCase();
-
-        if (["pdf", "docx", "txt"].includes(extension)) {
-            return extension;
-        }
-    }
-
-    return null;
 }
 
 
@@ -400,7 +292,7 @@ async function showSourceText(state, blob, format) {
         readSourceDocument,
         renderSourceText
     } = await import(
-        "/static/js/source-text-preview.js?v=2"
+        "/static/js/source-text-preview.js?v=3"
     );
 
     if (activeSourcePreview !== state) {
@@ -454,181 +346,92 @@ async function showSourceText(state, blob, format) {
 }
 
 
-/* Открытие источника */
+function reportSourceError(state, error) {
+    if (activeSourcePreview !== state || error.name === "AbortError") return;
+    if (error.status === 403 || error.status === 404) {
+        getSourcePreviewElement("content").replaceChildren();
+        getSourcePreviewElement("download").disabled = true;
+        getSourcePreviewElement("toolbar").hidden = true;
+        if (error.code === "document_not_found") {
+            document.dispatchEvent(new CustomEvent("document:missing", { detail: state.source.document_id }));
+        }
+    }
+    const message = error.status || error.uncertain ? error.message :
+        "Не удалось показать документ. Попробуйте скачать оригинал.";
+    setSourcePreviewStatus(message, true);
+}
 
-async function openSourcePreview(source) {
-    const trigger = document.activeElement;
-
+async function openSourcePreview(source, trigger = document.activeElement) {
     resetSourcePreview();
-
     sourcePreviewTrigger = trigger;
 
     const state = {
-        source,
-
-        controller: new AbortController(),
-
-        page: 0,
-
-        rendering: false,
-
-        downloading: false
+        source, controller: new AbortController(), page: 0, rendering: false, downloading: false
     };
-
     activeSourcePreview = state;
-
-    const pages = getSourcePages(source);
-
-    const panel = getSourcePreviewElement("");
-
     const title = getSourcePreviewElement("name");
-
-    title.textContent =
-        source.source_name || "Документ";
-
+    title.textContent = source.source_name || "Документ";
     title.title = title.textContent;
+    const reference = getSourcePreviewElement("reference");
+    reference.textContent = CourseFiles.reference(source);
+    reference.title = reference.textContent;
+    const quote = getSourcePreviewElement("quote");
+    quote.textContent = source.quote || "";
+    quote.hidden = !quote.textContent;
 
-    getSourcePreviewElement("reference").textContent =
-        pages.length
-            ? `Страницы источника: ${pages.join(", ")}`
-            : "";
-
-    panel.hidden = false;
-
-    getSourcePreviewElement("close").focus();
-
-    setSourcePreviewStatus("Загрузка документа...");
+    getSourcePreviewElement("").hidden = false;
+    const dialog = document.getElementById("material-preview-dialog");
+    if (dialog && !dialog.open) dialog.showModal();
+    getSourcePreviewElement("close").focus({ preventScroll: true });
+    setSourcePreviewStatus("Загрузка документа…");
 
     try {
-        const blob = await fetchSourceDocument(
-            source,
-            state.controller.signal
-        );
-
-        if (activeSourcePreview !== state) {
-            return;
+        const signal = state.controller.signal;
+        // В чате документ мог быть удалён после формирования ответа.
+        const doc = dialog ? source : await NsuApi.request(CourseFiles.path(source.document_id), { signal });
+        if (activeSourcePreview !== state) return;
+        if (String(doc.id) !== String(source.document_id) || String(doc.space_id) !== getSpaceId()) {
+            throw new Error("Некорректный документ.");
         }
-
-        getSourcePreviewElement("download").disabled =
-            false;
-
-        const format = getSourceFormat(source, blob);
-
-        if (format === "pdf") {
-            await showSourcePdf(
-                state,
-                blob,
-                pages[0] || 1
-            );
-
-        } else if (
-            format === "txt" ||
-            format === "docx"
-        ) {
-            await showSourceText(
-                state,
-                blob,
-                format
-            );
-
+        state.format = doc.file_type || CourseFiles.ext(doc.source_name);
+        title.textContent = title.title = doc.source_name || title.textContent;
+        const page = CourseFiles.pageNumbers(source)[0] || 1;
+        getSourcePreviewElement("download").disabled = false;
+        if (["pdf", "txt", "docx"].includes(state.format)) {
+            const blob = await CourseFiles.original(source.document_id, signal);
+            if (activeSourcePreview !== state) return;
+            if (state.format === "pdf") await showSourcePdf(state, blob, page);
+            else await showSourceText(state, blob, state.format);
         } else {
-            setSourcePreviewStatus(
-                "Предпросмотр этого формата недоступен. " +
-                "Оригинал можно скачать."
-            );
+            setSourcePreviewStatus("Предпросмотр недоступен. Скачайте оригинал.");
         }
-
     } catch (error) {
-        if (
-            activeSourcePreview === state &&
-            error.name !== "AbortError"
-        ) {
-            console.error(
-                "Ошибка открытия источника:",
-                error
-            );
-
-            setSourcePreviewStatus(
-                error.message ||
-                "Не удалось открыть документ.",
-                true
-            );
-        }
+        reportSourceError(state, error);
     }
 }
 
-
-/* Скачивание оригинала */
-
 async function downloadSourceOriginal() {
     const state = activeSourcePreview;
-
-    if (!state || state.downloading) {
-        return;
-    }
-
+    if (!state || state.downloading) return;
     state.downloading = true;
-
     const button = getSourcePreviewElement("download");
-
     button.disabled = true;
-
     try {
-        const blob = await fetchSourceDocument(
-            state.source,
-            state.controller.signal
-        );
-
-        if (activeSourcePreview !== state) {
-            return;
-        }
-
-        const url = URL.createObjectURL(blob);
-
-        const link = document.createElement("a");
-
-        link.href = url;
-
-        link.download = (
-            state.source.source_name || "document"
-        ).split(/[\\/]/).pop();
-
-        document.body.append(link);
-
-        link.click();
-        link.remove();
-
-        setTimeout(
-            () => URL.revokeObjectURL(url),
-            30000
-        );
-
+        await CourseFiles.download(state.source.document_id, state.source.source_name, state.controller.signal);
     } catch (error) {
-        if (
-            activeSourcePreview === state &&
-            error.name !== "AbortError"
-        ) {
-            if (
-                error.status === 403 ||
-                error.status === 404
-            ) {
-                resetSourcePreview();
-            }
-
-            setSourcePreviewStatus(
-                error.message ||
-                "Не удалось скачать документ.",
-                true
-            );
-        }
-
+        reportSourceError(state, error);
+        if ([403, 404].includes(error.status)) return;
     } finally {
         state.downloading = false;
-
-        if (activeSourcePreview === state) {
-            button.disabled = false;
-        }
     }
+    if (activeSourcePreview === state) button.disabled = false;
+}
+
+function turnPage(delta) {
+    const state = activeSourcePreview;
+    if (!state || state.rendering) return;
+    const page = state.page + delta;
+    if (state.pdf) renderSourcePdfPage(state, page);
 }
 
 
@@ -647,45 +450,20 @@ function initSourcePreview() {
             downloadSourceOriginal
         );
 
-    getSourcePreviewElement("prev")
-        .addEventListener("click", () => {
-            const state = activeSourcePreview;
-
-            if (state?.page > 1) {
-                renderSourcePdfPage(
-                    state,
-                    state.page - 1
-                );
-            }
-        });
-
-    getSourcePreviewElement("next")
-        .addEventListener("click", () => {
-            const state = activeSourcePreview;
-
-            if (
-                state?.pdf &&
-                state.page < state.pdf.numPages
-            ) {
-                renderSourcePdfPage(
-                    state,
-                    state.page + 1
-                );
-            }
-        });
-
+    getSourcePreviewElement("prev").addEventListener("click", () => turnPage(-1));
+    getSourcePreviewElement("next").addEventListener("click", () => turnPage(1));
     document.addEventListener("keydown", event => {
-        if (
-            event.key === "Escape" &&
-            activeSourcePreview
-        ) {
+        if (event.key === "Escape" && activeSourcePreview) {
+            event.preventDefault();
             closeSourcePreview();
         }
     });
+    document.getElementById("material-preview-dialog")?.addEventListener("cancel", event => {
+        event.preventDefault();
+        closeSourcePreview();
+    });
+    document.addEventListener("course:unavailable", closeSourcePreview);
+    window.addEventListener("pagehide", resetSourcePreview);
 }
 
-
-document.addEventListener(
-    "DOMContentLoaded",
-    initSourcePreview
-);
+document.addEventListener("DOMContentLoaded", initSourcePreview);

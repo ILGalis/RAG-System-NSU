@@ -20,88 +20,13 @@
         expiryTimer: null
     };
 
-    async function request(path, options = {}) {
-        const token = getAccessToken();
-
-        if (!token) {
-            clearInvitationCode();
-            window.location.replace("../login.html");
-
-            throw new Error("Требуется авторизация.");
-        }
-
-        let response;
-
+    async function request(path, options) {
         try {
-            response = await fetch(path, {
-                ...options,
-                cache: "no-store",
-                headers: {
-                    ...options.headers,
-                    Authorization: `Bearer ${token}`
-                }
-            });
-        } catch {
-            throw new Error(
-                "Не удалось подключиться к серверу."
-            );
-        }
-
-        if (response.status === 401) {
-            clearInvitationCode();
-            clearAuthData();
-
-            window.location.replace("../login.html");
-
-            throw new Error("Сессия истекла.");
-        }
-
-        if (response.status === 403) {
-            denyAccess();
-
-            throw new Error("Недостаточно прав доступа.");
-        }
-
-        if (!response.ok) {
-            // Не отображаем необработанное тело ответа:
-            // серверная ошибка может содержать лишние данные.
-            if (response.status === 404) {
-                throw new Error(
-                    "Запрашиваемый объект не найден."
-                );
-            }
-
-            if (response.status === 409) {
-                throw new Error(
-                    "Состояние объекта изменилось. Обновите страницу."
-                );
-            }
-
-            if (response.status === 429) {
-                throw new Error(
-                    "Слишком много запросов. Повторите попытку позднее."
-                );
-            }
-
-            throw new Error(
-                "Не удалось выполнить запрос."
-            );
-        }
-
-        if (response.status === 204) {
-            return null;
-        }
-
-        const text = await response.text();
-
-        if (!text) return null;
-
-        try {
-            return JSON.parse(text);
-        } catch {
-            throw new Error(
-                "Сервер вернул некорректный ответ."
-            );
+            return await NsuApi.request(path, options);
+        } catch (error) {
+            if (error.status === 401) clearInvitationCode();
+            if (error.code === "not_owner" || error.code === "access_denied") denyAccess();
+            throw error;
         }
     }
 
@@ -247,7 +172,7 @@
             state.mutating;
 
         $("invite-member").disabled = disabled;
-        $("members-retry").disabled = disabled;
+        $("members-retry").disabled = state.loading || state.mutating;
 
         $("members-content")
             .querySelectorAll(".members-danger-action")
@@ -257,7 +182,7 @@
     }
 
     function renderMembers() {
-        if (!isOwner()) return;
+        if (!state.authorized) return;
 
         const list = $("members-list");
 
@@ -298,7 +223,7 @@
 
             row.append(info);
 
-            if (!owner && member.user_id != null) {
+            if (isOwner() && !owner && member.user_id != null) {
                 row.append(
                     actionButton(
                         "Удалить",
@@ -391,14 +316,14 @@
     }
 
     async function refreshLists() {
-        if (!isOwner() || state.leaving) return;
+        if (!state.authorized || state.leaving) return;
 
         const results = await Promise.allSettled([
             request(`${coursePath()}/members`),
             request(`${coursePath()}/invitations`)
         ]);
 
-        if (!isOwner() || state.leaving) return;
+        if (!state.authorized || state.leaving) return;
 
         const errors = [];
 
@@ -415,7 +340,7 @@
             state.members = [];
             state.membersLoaded = false;
 
-            errors.push("Не удалось загрузить участников.");
+            errors.push(members.reason?.message || "Не удалось загрузить участников.");
         }
 
         if (
@@ -435,18 +360,18 @@
             state.invitations = [];
             state.invitationsLoaded = false;
 
-            errors.push("Не удалось загрузить приглашения.");
+            errors.push(invitations.reason?.message || "Не удалось загрузить приглашения.");
         }
 
         renderMembers();
         renderInvitations();
 
-        showPageError(errors.join(" "));
+        showPageError([...new Set(errors)].join(" "));
     }
 
     async function loadLists() {
         if (
-            !isOwner() ||
+            !state.authorized ||
             state.loading ||
             state.mutating
         ) return;
@@ -611,14 +536,15 @@
 
             await refreshLists();
 
-        } catch {
+        } catch (error) {
             if (
                 !state.leaving &&
                 isOwner() &&
                 $("invitation-dialog").open
             ) {
                 showInvitationError(
-                    "Не удалось подтвердить создание приглашения. Проверьте список активных приглашений перед повторной попыткой."
+                    error.message + (error.uncertain
+                        ? " Проверьте активные приглашения перед повторной попыткой." : "")
                 );
 
                 await refreshLists();
@@ -697,6 +623,11 @@
 
         showConfirmationError();
 
+        if (member && state.course.access_mode === "public") {
+            $("members-confirm-text").textContent +=
+                " Курс исчезнет из раздела «Состою», но останется доступен в разделе «Все курсы».";
+        }
+
         $("members-confirm-dialog").showModal();
         $("members-confirm-cancel").focus();
     }
@@ -757,7 +688,13 @@
 
         } catch (error) {
             if (dialog.open && isOwner()) {
-                showConfirmationError(error.message);
+                if (error.status === 404) {
+                    dialog.close();
+                    await refreshLists();
+                    showPageError(error.message);
+                } else {
+                    showConfirmationError(error.message);
+                }
             }
 
         } finally {
@@ -781,12 +718,11 @@
         state.course = course;
 
         try {
-            state.user = await request("/auth/me");
+            state.user = courseUser;
 
-            state.authorized =
-                state.user?.id === course.owner_id;
+            state.authorized = canSeeMembers(course);
 
-            if (!isOwner()) {
+            if (!state.authorized) {
                 denyAccess();
                 return;
             }
@@ -894,21 +830,13 @@
         }
     });
 
-    // При восстановлении страницы из кеша навигации
-    // повторно проверяем права и актуальность данных.
-    window.addEventListener("pageshow", event => {
-        if (event.persisted) {
-            window.location.reload();
-        }
-    });
-
     // Когда пользователь возвращается на вкладку,
     // проверяем, не были ли использованы приглашения.
     document.addEventListener("visibilitychange", () => {
         if (
             document.visibilityState === "visible" &&
             !state.leaving &&
-            isOwner() &&
+            state.authorized &&
             !state.mutating &&
             !$("invitation-dialog").open &&
             !$("members-confirm-dialog").open

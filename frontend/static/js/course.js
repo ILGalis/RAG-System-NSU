@@ -3,57 +3,10 @@ function getSpaceId() {
         .get("space_id");
 }
 
-function getAccessToken() {
-    return localStorage.getItem("access_token");
-}
+let courseUser = null;
 
 function getCurrentUserId() {
-    const value = Number(localStorage.getItem("user_id"));
-
-    return Number.isFinite(value) && value > 0
-        ? value
-        : null;
-}
-
-function clearAuthData() {
-    for (const key of [
-        "access_token",
-        "token_type",
-        "user_id",
-        "user_role",
-        "user_email",
-        "user_first_name",
-        "user_last_name"
-    ]) {
-        localStorage.removeItem(key);
-    }
-}
-
-async function readCourseResponse(response) {
-    try {
-        return await response.json();
-    } catch {
-        return {};
-    }
-}
-
-function getCourseErrorMessage(data, fallback) {
-    if (data?.error?.message) {
-        return data.error.message;
-    }
-
-    if (typeof data?.detail === "string") {
-        return data.detail;
-    }
-
-    if (Array.isArray(data?.detail)) {
-        return data.detail
-            .map(item => item.msg)
-            .filter(Boolean)
-            .join(". ") || fallback;
-    }
-
-    return fallback;
+    return courseUser?.id ?? null;
 }
 
 function getAccessLabel(accessMode) {
@@ -119,17 +72,18 @@ function updateCourseLinks(spaceId, origin = getCourseOrigin()) {
     }
 }
 
+function canSeeMembers(course) {
+    return getCurrentUserId() !== null && course.owner_id === getCurrentUserId();
+}
+
 function updateMembersTab(course) {
     const tabs = document.querySelector(".workspace-tabs");
 
     if (!tabs) return;
 
-    const owned = getCurrentUserId() !== null &&
-        course.owner_id === getCurrentUserId();
-
     let tab = document.getElementById("members-tab");
 
-    if (!owned) {
+    if (!canSeeMembers(course)) {
         tab?.remove();
         return;
     }
@@ -176,7 +130,7 @@ function updateCourseNavigation(course) {
     const label = document.getElementById("course-back-label");
 
     if (back) {
-        back.href = backHref;
+        back.href = backHref + (useMyCourses && !owned ? "?tab=joined" : "");
     }
 
     if (label) {
@@ -238,92 +192,42 @@ function renderCourseInfo(course) {
     document.title = `${course.name} — NSU RAG`;
 }
 
-async function loadCourse() {
-    const spaceId = getSpaceId();
-    const token = getAccessToken();
-
-    const title = document.getElementById("course-title");
-    const error = document.getElementById("course-error");
-
-    if (!token) {
-        window.location.replace("../login.html");
-        return;
-    }
-
-    if (!spaceId) {
-        if (title) {
-            title.textContent = "Курс не выбран";
-        }
-
-        if (error) {
-            error.textContent = "Откройте курс из списка курсов.";
-        }
-
-        return;
-    }
-
-    updateCourseLinks(spaceId);
-
-    try {
-        const response = await fetch(
-            `/spaces/${encodeURIComponent(spaceId)}`,
-            {
-                cache: "no-store",
-                headers: {
-                    Authorization: `Bearer ${token}`
-                }
-            }
-        );
-
-        if (response.status === 401) {
-            clearAuthData();
-            window.location.replace("../login.html");
-            return;
-        }
-
-        const data = await readCourseResponse(response);
-
-        if (!response.ok) {
-            throw new Error(
-                getCourseErrorMessage(
-                    data,
-                    "Не удалось открыть курс."
-                )
-            );
-        }
-
-        if (
-            data?.id == null ||
-            typeof data.name !== "string"
-        ) {
-            throw new Error(
-                "Сервер вернул некорректные данные о курсе."
-            );
-        }
-
-        if (error) {
-            error.textContent = "";
-        }
-
-        renderCourseInfo(data);
-
-        document.dispatchEvent(
-            new CustomEvent("course:loaded", {
-                detail: data
-            })
-        );
-
-    } catch (exception) {
-        if (title) {
-            title.textContent = "Курс";
-        }
-
-        if (error) {
-            error.textContent = exception instanceof TypeError
-                ? "Не удалось подключиться к серверу."
-                : exception.message;
-        }
+function courseUnavailable(message) {
+    for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close();
+    for (const element of document.querySelectorAll(
+        ".chat-workspace, .materials-layout, .course-workspace-toolbar, .course-workspace-meta, " +
+        "#members-access-status, #members-content"
+    )) element.hidden = true;
+    document.getElementById("course-title").textContent = "Курс недоступен";
+    document.getElementById("course-error").textContent = message;
+    if (getCourseOrigin() === "my-courses") {
+        document.getElementById("course-back").href = "../my-courses.html";
+        document.getElementById("course-back-label").textContent = "Мои курсы";
     }
 }
 
+async function loadCourse() {
+    const id = getSpaceId();
+    if (!/^[1-9]\d*$/.test(id)) return courseUnavailable("Откройте курс из списка.");
+    updateCourseLinks(id);
+    try {
+        const [course, user] = await Promise.all([
+            NsuApi.request("/spaces/" + id),
+            NsuApi.request("/auth/me")
+        ]);
+        if (String(course.id) !== id || !Number.isInteger(user.id) || typeof course.name !== "string") {
+            throw new Error("Сервер вернул некорректные данные курса.");
+        }
+        courseUser = user;
+        renderCourseInfo(course);
+        document.dispatchEvent(new CustomEvent("course:loaded", { detail: course }));
+    } catch (error) {
+        courseUnavailable(error.message);
+    }
+}
+
+document.addEventListener("course:unavailable", event => courseUnavailable(event.detail.message));
 document.addEventListener("DOMContentLoaded", loadCourse);
+window.addEventListener("pageshow", event => {
+    if (event.persisted) location.reload();
+});

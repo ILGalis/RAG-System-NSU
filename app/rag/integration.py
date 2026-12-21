@@ -10,6 +10,7 @@ from app.rag.llm import LLMError, LLMProvider, LLMRateLimit, LLMTimeout
 from app.rag.parsers.csv import CSVParser
 from app.rag.parsers.docx import DOCXParser
 from app.rag.parsers.html import HTMLParser
+from app.rag.parsers.image import ImageParser
 from app.rag.parsers.markdown import MarkdownParser
 from app.rag.parsers.pdf import PDFParser
 from app.rag.parsers.pptx import PPTXParser
@@ -62,6 +63,7 @@ class RAGApplication:
         path = Path(path)
         parsers = {
             ".pdf": PDFParser, ".docx": DOCXParser, ".txt": TXTParser,
+            ".png": ImageParser, ".jpg": ImageParser, ".jpeg": ImageParser,
             ".pptx": PPTXParser, ".md": MarkdownParser,
             ".html": HTMLParser, ".htm": HTMLParser, ".csv": CSVParser, ".xlsx": XLSXParser,
         }

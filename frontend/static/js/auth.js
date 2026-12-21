@@ -171,79 +171,20 @@ function getAuthEmail(form) {
 
 /* API */
 
-function getErrorMessage(data, fallback) {
-    const code = data?.error?.code;
-
-    if (code === "invalid_token") {
-        return "Код подтверждения недействителен или истёк.";
-    }
-
-    if (code === "email_taken") {
-        return "Пользователь с такой почтой уже существует. Попробуйте войти в систему.";
-    }
-
-    if (code === "already_verified") {
-        return "Почта уже подтверждена. Войдите в систему.";
-    }
-
-    if (typeof data?.error?.message === "string") {
-        return data.error.message;
-    }
-
-    if (Array.isArray(data?.detail)) {
-        return "Проверьте правильность заполнения полей.";
-    }
-
-    return fallback;
+function postAuth(url, body, fallback) {
+    return NsuApi.request(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+    }, { anonymous: true, fallback });
 }
 
-
-async function postAuth(url, body, fallback) {
-    let response;
-
-    try {
-        response = await fetch(url, {
-            method: "POST",
-
-            headers: {
-                "Content-Type": "application/json"
-            },
-
-            body: JSON.stringify(body),
-
-            cache: "no-store"
-        });
-
-    } catch {
-        throw new Error(
-            "Не удалось подключиться к серверу. Попробуйте ещё раз."
-        );
+function registrationId() {
+    const id = Number(sessionStorage.getItem("registration_id"));
+    if (!Number.isSafeInteger(id) || id < 1) {
+        throw new Error("Откройте вкладку, где вы начали регистрацию, или зарегистрируйтесь заново.");
     }
-
-    const data = await response.json().catch(() => null);
-
-    if (!response.ok) {
-        throw Object.assign(
-            new Error(
-                response.status >= 500
-                    ? "Ошибка сервера. Попробуйте позже."
-                    : getErrorMessage(data, fallback)
-            ),
-
-            {
-                code: data?.error?.code,
-                status: response.status
-            }
-        );
-    }
-
-    if (!data || typeof data !== "object") {
-        throw new Error(
-            "Сервер вернул некорректный ответ."
-        );
-    }
-
-    return data;
+    return id;
 }
 
 
@@ -530,39 +471,11 @@ async function handleLogin(form) {
     return runAuthAction(form, "Вход...", async () => {
         const email = getAuthEmail(form);
 
-        let data;
+        const data = await postAuth(API.login, {
+            email, password: form.elements.password.value
+        }, "Не удалось войти в систему.");
 
-        try {
-            data = await postAuth(
-                API.login,
-
-                {
-                    email,
-                    password: form.elements.password.value
-                },
-
-                "Не удалось войти в систему."
-            );
-
-        } catch (error) {
-            if (error.code === "email_not_verified") {
-                sessionStorage.setItem(
-                    "pending_email",
-                    email
-                );
-
-                form.elements.password.value = "";
-
-                window.location.replace(
-                    "verify-email.html"
-                );
-
-                return true;
-            }
-
-            throw error;
-        }
-
+        sessionStorage.removeItem("registration_id");
         saveAuthenticatedUser(data);
 
         sessionStorage.removeItem("pending_email");
@@ -596,20 +509,20 @@ async function handleRegister(form) {
             "Не удалось зарегистрироваться."
         );
 
-        if (data.status !== "pending_verification") {
+        if (data.status !== "pending_verification" ||
+            !Number.isSafeInteger(data.registration_id) || data.registration_id < 1) {
             throw new Error(
                 "Сервер вернул некорректный статус регистрации."
             );
         }
 
+        sessionStorage.setItem("registration_id", String(data.registration_id));
         sessionStorage.setItem(
             "pending_email",
             email
         );
 
-        sessionStorage.removeItem(
-            RESEND_STORAGE_KEY
-        );
+        startResendCooldown(email);
 
         form.elements.password.value = "";
 
@@ -628,6 +541,7 @@ async function handleVerifyEmail(form) {
             API.verifyEmail,
 
             {
+                registration_id: registrationId(),
                 token: form.elements.token.value.trim()
             },
 
@@ -644,6 +558,7 @@ async function handleVerifyEmail(form) {
             RESEND_STORAGE_KEY
         );
 
+        sessionStorage.removeItem("registration_id");
         form.elements.token.value = "";
 
         window.location.replace(
@@ -676,6 +591,7 @@ async function handleResendVerification(form) {
                 API.resendVerification,
 
                 {
+                    registration_id: registrationId(),
                     email
                 },
 
@@ -791,6 +707,17 @@ document.addEventListener("DOMContentLoaded", () => {
         sessionStorage.getItem("pending_email") || "";
 
     if (resendForm) {
+        if (!sessionStorage.getItem("registration_id")) {
+            document.getElementById("verify-form").hidden = true;
+            document.querySelector(".verify-resend").hidden = true;
+            document.getElementById("verify-description-text").textContent =
+                "Откройте вкладку, в которой начали регистрацию. Если вы её закрыли, ";
+            const link = document.createElement("a");
+            link.href = "register.html";
+            link.textContent = "начните регистрацию заново";
+            document.querySelector(".verify-description").append(link, ".");
+            return;
+        }
         setVerificationEmail(email);
 
         resendForm.elements.email.addEventListener(

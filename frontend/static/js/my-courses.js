@@ -5,7 +5,7 @@
     const $ = id => document.getElementById(id);
 
     const state = {
-        activeTab: "owned",
+        activeTab: new URLSearchParams(location.search).get("tab") === "joined" ? "joined" : "owned",
         owned: [],
         joined: [],
         loading: false,
@@ -25,120 +25,7 @@
         input.removeAttribute("value");
     }
 
-    function redirectToLogin() {
-        clearInvitationInput();
-
-        for (const key of [
-            "access_token",
-            "token_type",
-            "user_id",
-            "user_role",
-            "user_email",
-            "user_first_name",
-            "user_last_name"
-        ]) {
-            localStorage.removeItem(key);
-        }
-
-        window.location.replace("login.html");
-    }
-
-    async function request(
-        path,
-        options = {},
-        allowForbidden = false
-    ) {
-        const token = localStorage.getItem("access_token");
-
-        if (!token) {
-            redirectToLogin();
-            throw new Error("Требуется авторизация.");
-        }
-
-        let response;
-
-        try {
-            response = await fetch(path, {
-                ...options,
-                cache: "no-store",
-                headers: {
-                    ...options.headers,
-                    Authorization: `Bearer ${token}`
-                }
-            });
-        } catch {
-            const error = new Error(
-                "Не удалось подключиться к серверу."
-            );
-
-            error.uncertain = true;
-            throw error;
-        }
-
-        if (response.status === 401) {
-            redirectToLogin();
-            throw new Error("Сессия истекла.");
-        }
-
-        if (response.status === 403 && allowForbidden) {
-            return null;
-        }
-
-        const data = await response.json().catch(() => null);
-
-        if (!response.ok) {
-            let message = "Не удалось выполнить запрос.";
-
-            if (path === "/invitations/accept") {
-                // Не показываем исходное тело ошибки,
-                // поскольку оно может содержать введённый код.
-                if (response.status === 429) {
-                    message =
-                        "Слишком много попыток. Повторите позднее.";
-                } else if (response.status === 409) {
-                    message =
-                        "Не удалось вступить. Возможно, вы уже состоите в курсе или код был использован.";
-                } else if (response.status === 403) {
-                    message =
-                        "Вступление в курс недоступно.";
-                } else if (response.status < 500) {
-                    message =
-                        "Код недействителен, использован или срок его действия истёк.";
-                } else {
-                    message =
-                        "Сервер не смог обработать приглашение.";
-                }
-            } else {
-                const details = Array.isArray(data?.detail)
-                    ? data.detail.map(item => item.msg)
-                        .filter(Boolean).join(". ")
-                    : data?.detail;
-
-                message =
-                    data?.error?.message ||
-                    (typeof details === "string" ? details : null) ||
-                    message;
-            }
-
-            const error = new Error(message);
-
-            error.uncertain = response.status >= 500;
-
-            throw error;
-        }
-
-        if (data === null) {
-            const error = new Error(
-                "Сервер вернул некорректный ответ."
-            );
-
-            error.uncertain = true;
-
-            throw error;
-        }
-
-        return data;
-    }
+    const request = NsuApi.request;
 
     function isOwner(course, userId) {
         return course.owner_id === userId;
@@ -231,85 +118,48 @@
         return card;
     }
 
-    async function splitCourses(courses, userId) {
-        const unique = [
-            ...new Map(
-                courses.map(course => [course.id, course])
-            ).values()
-        ];
+    async function findJoined(other, userId) {
+        // Чужой приватный курс виден только участнику.
+        const joinedIds = new Set(other
+            .filter(course => course.access_mode === "private")
+            .map(course => course.id));
 
-        const owned = unique.filter(
-            course => isOwner(course, userId)
-        );
-
-        const other = unique.filter(
-            course => !isOwner(course, userId)
-        );
-
-        const privateJoined = other.filter(
-            course => course.access_mode === "private"
-        );
-
-        const publicCourses = other.filter(
-            course => course.access_mode === "public"
-        );
-
-        const publicJoined = new Set();
-
+        // У публичного курса видимость сама по себе не подтверждает участие.
+        const publicCourses = other.filter(course => course.access_mode === "public");
         let incomplete = false;
         let next = 0;
+        let stopped = false;
 
         async function checkMembership() {
-            while (next < publicCourses.length) {
-                if (state.leaving) return;
-
+            while (next < publicCourses.length && !state.leaving && !stopped) {
                 const course = publicCourses[next++];
-
+                const controller = new AbortController();
+                const timeout = setTimeout(() => controller.abort(), 12000);
                 try {
                     const members = await request(
-                        `/spaces/${encodeURIComponent(course.id)}/members`,
-                        {},
-                        true
+                        "/spaces/" + encodeURIComponent(course.id) + "/members",
+                        { signal: controller.signal }
                     );
-
-                    if (members === null) continue;
-
-                    if (!Array.isArray(members)) {
-                        throw new Error(
-                            "Некорректный список участников."
-                        );
-                    }
-
-                    if (
-                        members.some(
-                            member => member.user_id === userId
-                        )
-                    ) {
-                        publicJoined.add(course.id);
-                    }
-
-                } catch {
+                    if (!Array.isArray(members)) throw new Error();
+                    if (members.some(m => m.user_id === userId)) joinedIds.add(course.id);
+                } catch (error) {
+                    // API закрывает состав курса для гостей. Ошибки сети не равны отсутствию членства.
+                    if (error.status === 403 && error.code === "access_denied") continue;
                     incomplete = true;
+                    if ([401, 429].includes(error.status) || error.uncertain || controller.signal.aborted) {
+                        stopped = true;
+                    }
+                } finally {
+                    clearTimeout(timeout);
                 }
             }
         }
 
-        await Promise.all(
-            Array.from(
-                {
-                    length: Math.min(4, publicCourses.length)
-                },
-                checkMembership
-            )
-        );
-
-        const joinedIds = new Set([
-            ...privateJoined.map(course => course.id),
-            ...publicJoined
-        ]);
+        // Не более трёх одновременных запросов к спискам участников.
+        const count = Math.min(3, publicCourses.length);
+        await Promise.all(Array.from({ length: count }, checkMembership));
 
         return {
-            owned,
             joined: other.filter(
                 course => joinedIds.has(course.id)
             ),
@@ -320,6 +170,18 @@
     function showError(message = "") {
         $("courses-error-message").textContent = message;
         $("courses-error").hidden = !message;
+    }
+
+    function renderCounts() {
+        const owned = $("owned-count");
+        const joined = $("joined-count");
+        const complete = state.loaded && !state.loading && !state.membershipIncomplete;
+
+        // Сохраняем место под число, пока сервер не подтвердил результат.
+        owned.textContent = state.loaded ? String(state.owned.length) : "";
+        owned.style.visibility = state.loaded ? "visible" : "hidden";
+        joined.textContent = complete ? String(state.joined.length) : "";
+        joined.style.visibility = complete ? "visible" : "hidden";
     }
 
     function render() {
@@ -350,18 +212,9 @@
                 );
             });
 
-        $("owned-count").textContent = state.loaded
-            ? String(state.owned.length)
-            : "—";
-
-        $("joined-count").textContent = state.loaded
-            ? `${state.joined.length}${state.membershipIncomplete ? "+" : ""}`
-            : "—";
-
-        $("my-courses-results").setAttribute(
-            "aria-busy",
-            String(state.loading)
-        );
+        renderCounts();
+        const waiting = state.loading && (!state.loaded || !owned);
+        $("my-courses-results").setAttribute("aria-busy", String(waiting));
 
         const grid = $("my-courses-grid");
         const empty = $("my-courses-empty");
@@ -370,11 +223,11 @@
 
         empty.hidden = true;
 
-        $("courses-status").textContent = state.loading
+        $("courses-status").textContent = waiting
             ? "Загрузка курсов…"
             : state.notice;
 
-        if (state.loading || !state.loaded) return;
+        if (waiting || !state.loaded) return;
 
         const query = owned
             ? $("my-course-search").value.trim()
@@ -471,20 +324,19 @@
 
             state.userId = user.id;
 
-            const result = await splitCourses(
-                courses,
-                user.id
-            );
+            const unique = [...new Map(courses.map(course => [course.id, course])).values()];
+            state.owned = unique.filter(course => isOwner(course, user.id));
+            state.joined = [];
+            state.loaded = true;
 
+            // Свои курсы уже известны. Их можно открыть, пока проверяется участие.
+            render();
+            const other = unique.filter(course => !isOwner(course, user.id));
+            const result = await findJoined(other, user.id);
             if (state.leaving) return;
 
-            state.owned = result.owned;
             state.joined = result.joined;
-
-            state.membershipIncomplete =
-                result.incomplete;
-
-            state.loaded = true;
+            state.membershipIncomplete = result.incomplete;
 
             if (result.incomplete) {
                 showError(
@@ -502,7 +354,11 @@
 
         } finally {
             state.loading = false;
-            render();
+            if (!state.leaving) {
+                // На вкладке владельца оставляем карточки и фокус на месте.
+                if (state.loaded && state.activeTab === "owned") renderCounts();
+                else render();
+            }
         }
     }
 
@@ -685,7 +541,6 @@
                 tab.addEventListener("click", () => {
                     state.activeTab = tab.dataset.tab;
                     state.notice = "";
-
                     render();
                 });
             });
@@ -754,6 +609,11 @@
             }
         });
 
+        const notice = sessionStorage.getItem("course_notice");
+        if (notice) {
+            state.notice = notice;
+            sessionStorage.removeItem("course_notice");
+        }
         loadMyCourses();
     });
 })();

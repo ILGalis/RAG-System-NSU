@@ -11,7 +11,7 @@ from qdrant_client import QdrantClient
 from app.rag.answers import RAGService
 from app.rag.chunking import chunk_document
 from app.rag.embeddings import QwenEmbeddingBackend, embed_chunks
-from app.rag.llm import LLMError, OpenRouterProvider
+from app.rag.llm import DeepSeekProvider, LLMError
 from app.rag.parsers.docx import DOCXParser
 from app.rag.retrieval import Retriever
 from app.rag.vector_store import VectorStore
@@ -61,7 +61,7 @@ def main() -> None:
         cases = [case for case in cases if case["id"] in requested]
 
     with httpx.Client() as http:
-        provider = OpenRouterProvider(http)
+        provider = DeepSeekProvider(http)
         backend = QwenEmbeddingBackend()
         client = QdrantClient(":memory:")
         try:

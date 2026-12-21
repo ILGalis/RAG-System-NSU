@@ -8,38 +8,10 @@
     let loading = false;
     let loaded = false;
 
-    function redirectToLogin() {
-        for (const key of [
-            "access_token", "token_type", "user_id", "user_role",
-            "user_email", "user_first_name", "user_last_name"
-        ]) {
-            localStorage.removeItem(key);
-        }
-        window.location.href = "login.html";
-    }
-
-    async function apiGet(path) {
-        const token = localStorage.getItem("access_token");
-        if (!token) {
-            redirectToLogin();
-            throw new Error("Требуется авторизация.");
-        }
-        const response = await fetch(path, {
-            headers: { Authorization: `Bearer ${token}` }
-        });
-        if (response.status === 401) {
-            redirectToLogin();
-            throw new Error("Сессия истекла.");
-        }
-        const data = await response.json().catch(() => null);
-        if (!response.ok) {
-            throw new Error(data?.error?.message ||
-                (typeof data?.detail === "string" ? data.detail : null) ||
-                "Не удалось загрузить данные.");
-        }
-        if (data === null) throw new Error("Некорректный ответ сервера.");
-        return data;
-    }
+    const apiGet = NsuApi.request;
+    window.addEventListener("pageshow", event => {
+        if (event.persisted) loadCourses();
+    });
 
     function ownerName(course) {
         return [course.owner?.first_name, course.owner?.last_name]

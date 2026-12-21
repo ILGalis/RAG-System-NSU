@@ -568,3 +568,30 @@
 .chat-error:empty {
     display: none;
 }
+
+.chat-citation {
+    display: inline;
+    padding: 0 4px;
+    color: #306827;
+    background: var(--color-primary-light);
+    border: none;
+    border-radius: 4px;
+    font-size: .9em;
+    cursor: pointer;
+}
+.chat-source { color: #36712c; font-weight: 600; }
+.chat-source-quote { padding: 0; }
+.chat-quote-button {
+    padding: 9px 12px;
+    display: block;
+    width: 100%;
+    font: inherit;
+    text-align: left;
+    color: inherit;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+.chat-quote-button:hover, .chat-citation:hover { background: #edf5e9; color: #285d21; }
