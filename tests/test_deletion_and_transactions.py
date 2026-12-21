@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 import app.api.routes.auth as auth_routes
 import app.api.routes.document as doc_routes
@@ -208,3 +209,29 @@ def test_delete_user_keeps_db_consistent_when_qdrant_unavailable(
         assert db.get(User, u["user_id"]) is None
         assert db.get(RagSpace, sid) is None
         assert db.get(Document, doc_id) is None
+def test_delete_document_rolls_back_on_db_commit_failure(
+    client, make_user, cleanup_calls, monkeypatch
+):
+    u = make_user()
+    sid = _create_space(client, u["headers"])
+    doc_id = _upload_doc(client, u["headers"], sid)
+
+    with TestingSessionLocal() as db:
+        doc = db.get(Document, doc_id)
+        assert doc is not None
+        file_path = Path(doc.file_path)
+    assert file_path.exists()
+
+    def failing_commit(self):
+        raise RuntimeError("db commit failed")
+
+    with monkeypatch.context() as m:
+        m.setattr(Session, "commit", failing_commit)
+        with pytest.raises(RuntimeError, match="db commit failed"):
+            client.delete(f"/spaces/{sid}/documents/{doc_id}", headers=u["headers"])
+
+    with TestingSessionLocal() as db:
+        assert db.get(Document, doc_id) is not None
+
+    assert file_path.exists()
+    assert cleanup_calls["doc"] == []

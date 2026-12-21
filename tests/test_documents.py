@@ -3,6 +3,7 @@ from urllib.parse import quote, unquote
 
 import pytest
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 import app.api.routes.document as doc_routes
 from backend.models import Document
@@ -263,3 +264,33 @@ def test_download_mime_types(client, make_user):
     doc_docx = _upload(client, owner["headers"], sid, "test.docx", docx_bytes, mime_docx).json()
     r = client.get(f"/spaces/{sid}/documents/{doc_docx['id']}/download", headers=owner["headers"])
     assert r.headers["content-type"].startswith(mime_docx)
+
+def test_upload_keeps_file_when_refresh_fails_after_commit(
+    client, make_user, monkeypatch
+):
+    u = make_user()
+    sid = _create_space(client, u["headers"])
+
+    original_refresh = Session.refresh
+
+    def failing_refresh(self, instance, *args, **kwargs):
+        if isinstance(instance, Document):
+            raise TypeError("refresh failed")
+        return original_refresh(self, instance, *args, **kwargs)
+
+    with monkeypatch.context() as m:
+        m.setattr(Session, "refresh", failing_refresh)
+        with pytest.raises(TypeError, match="refresh failed"):
+            _upload(client, u["headers"], sid, "lecture.txt", TXT_BYTES)
+
+    with TestingSessionLocal() as db:
+        doc = db.scalar(
+            select(Document).where(
+                Document.space_id == sid,
+                Document.source_name == "lecture.txt",
+            )
+        )
+        assert doc is not None
+        file_path = Path(doc.file_path)
+
+    assert file_path.exists()

@@ -146,9 +146,15 @@ async def upload_document(
     try:
         db.add(doc)
         db.commit()
+    except Exception:
+        db.rollback()
+        file_path.unlink(missing_ok=True)
+        raise
+
+    try:
         db.refresh(doc)
     except Exception:
-        file_path.unlink(missing_ok=True)
+        db.rollback()
         raise
 
     background_tasks.add_task(ingest_document, doc.id)
