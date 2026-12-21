@@ -1,0 +1,727 @@
+
+.course-settings-button[hidden],
+.course-settings-dialog [hidden],
+.my-courses-page [hidden] {
+    display: none !important;
+}
+
+
+/* Кнопка настроек */
+
+.course-settings-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    gap: 8px;
+
+    padding: 11px 16px;
+
+    border: 1px solid var(--color-border);
+    border-radius: 9px;
+
+    background: #fff;
+    color: var(--color-text);
+
+    font: inherit;
+    font-size: 16px;
+
+    cursor: pointer;
+}
+
+.course-settings-button svg {
+    width: 20px;
+    height: 20px;
+}
+
+.course-settings-button:hover {
+    color: var(--color-primary-hover);
+}
+
+
+/* Диалоговые окна */
+
+.course-settings-dialog {
+    width: min(640px, calc(100% - 32px));
+    max-height: calc(100dvh - 48px);
+
+    margin: auto;
+    padding: 28px;
+
+    box-sizing: border-box;
+    overflow-y: auto;
+
+    border: 1px solid var(--color-border);
+    border-radius: 16px;
+
+    background: #fff;
+    color: var(--color-text);
+
+    box-shadow: 0 20px 70px rgba(0, 0, 0, .12);
+}
+
+.course-settings-dialog::backdrop {
+    background: rgba(20, 30, 20, .35);
+}
+
+.course-settings-dialog .settings-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+
+    margin-bottom: 22px;
+}
+
+.course-settings-dialog .settings-header h2 {
+    margin: 0;
+
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.course-settings-dialog .settings-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    width: 32px;
+    height: 32px;
+    padding: 0;
+
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+
+    color: var(--color-text-secondary);
+    font-size: 26px;
+    line-height: 1;
+
+    cursor: pointer;
+}
+
+.course-settings-dialog .settings-close:hover {
+    background: #f2f4f1;
+}
+
+
+/* Вкладки настроек */
+
+.course-settings-dialog .settings-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 24px;
+
+    margin-bottom: 24px;
+
+    border-bottom: 1px solid var(--color-border);
+}
+
+.course-settings-dialog .settings-tab {
+    padding: 0 0 12px;
+
+    border: 0;
+    background: transparent;
+
+    color: var(--color-text-secondary);
+
+    font: inherit;
+    font-size: 15px;
+
+    text-align: left;
+    cursor: pointer;
+}
+
+.course-settings-dialog .settings-tab.active {
+    color: var(--color-primary-hover);
+    font-weight: 600;
+}
+
+.course-settings-dialog .settings-tab:hover {
+    color: var(--color-primary-hover);
+}
+
+
+/* Поля формы */
+
+.course-settings-dialog fieldset {
+    min-width: 0;
+
+    margin: 0;
+    padding: 0;
+
+    border: 0;
+}
+
+.course-settings-dialog #settings-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.course-settings-dialog .form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    min-width: 0;
+}
+
+.course-settings-dialog .form-field label {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.course-settings-dialog .form-field input,
+.course-settings-dialog .form-field select,
+.course-settings-dialog .invitation-code-row input {
+    width: 100%;
+    min-width: 0;
+
+    padding: 11px 13px;
+
+    box-sizing: border-box;
+
+    border: 1px solid var(--color-border);
+    border-radius: 9px;
+
+    background: #fff;
+    color: var(--color-text);
+
+    font: inherit;
+    font-size: 15px;
+}
+
+.course-settings-dialog input:focus,
+.course-settings-dialog select:focus {
+    border-color: var(--color-primary);
+    outline: none;
+
+    box-shadow: 0 0 0 3px rgba(85, 157, 69, .12);
+}
+
+.course-settings-dialog input[aria-invalid="true"] {
+    border-color: var(--color-error, #b42318);
+}
+
+.course-settings-dialog .settings-optional {
+    color: var(--color-text-secondary);
+
+    font-size: 13px;
+    font-weight: 400;
+}
+
+
+/* Тип курса */
+
+.course-settings-dialog .settings-access-info {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.course-settings-dialog .settings-label {
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.course-settings-dialog .settings-access-info strong {
+    align-self: flex-start;
+
+    padding: 6px 11px;
+
+    border-radius: 6px;
+
+    background: var(--color-primary-light);
+    color: var(--color-primary-hover);
+
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.course-settings-dialog .settings-access-info p {
+    margin: 0;
+
+    color: var(--color-text-secondary);
+
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+
+/* Кнопки */
+
+.course-settings-dialog .settings-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+
+    margin-top: 24px;
+}
+
+.course-settings-dialog .settings-primary,
+.course-settings-dialog .settings-secondary,
+.course-settings-dialog .settings-danger,
+.course-settings-dialog .settings-danger-solid {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 42px;
+    padding: 10px 16px;
+
+    box-sizing: border-box;
+
+    border: 1px solid transparent;
+    border-radius: 8px;
+
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+
+    cursor: pointer;
+
+    transition:
+        background .15s ease,
+        border-color .15s ease;
+}
+
+.course-settings-dialog .settings-primary {
+    background: var(--color-primary);
+    color: #fff;
+}
+
+.course-settings-dialog .settings-primary:not(:disabled):hover {
+    background: var(--color-primary-hover);
+}
+
+.course-settings-dialog .settings-secondary {
+    border-color: var(--color-border);
+
+    background: #fff;
+    color: var(--color-text);
+}
+
+.course-settings-dialog .settings-secondary:not(:disabled):hover {
+    background: #f6f7f5;
+}
+
+.course-settings-dialog button:disabled,
+.my-courses-page #join-course:disabled {
+    opacity: .55;
+    cursor: default;
+}
+
+.course-settings-dialog button:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 3px;
+}
+
+.course-settings-dialog .settings-text-button,
+.course-settings-dialog .settings-text-danger {
+    flex-shrink: 0;
+
+    padding: 6px 0;
+
+    border: 0;
+    background: transparent;
+
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+
+    cursor: pointer;
+}
+
+.course-settings-dialog .settings-text-button {
+    color: var(--color-primary-hover);
+}
+
+.course-settings-dialog .settings-text-danger {
+    color: var(--color-error, #b42318);
+}
+
+.course-settings-dialog .settings-text-button:not(:disabled):hover,
+.course-settings-dialog .settings-text-danger:not(:disabled):hover {
+    text-decoration: underline;
+}
+
+
+/* Удаление и подтверждение */
+
+.course-settings-dialog .settings-danger-zone {
+    margin-top: 28px;
+    padding-top: 24px;
+
+    border-top: 1px solid var(--color-border);
+}
+
+.course-settings-dialog .settings-danger-zone h3 {
+    margin: 0 0 8px;
+
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.course-settings-dialog .settings-danger-zone p {
+    margin: 0 0 16px;
+
+    color: var(--color-text-secondary);
+
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.course-settings-dialog .settings-danger {
+    border-color: var(--color-error, #b42318);
+
+    background: #fff;
+    color: var(--color-error, #b42318);
+}
+
+.course-settings-dialog .settings-danger:not(:disabled):hover {
+    background: #fff3f2;
+}
+
+.course-settings-dialog .settings-danger-solid {
+    background: var(--color-error, #b42318);
+    color: #fff;
+}
+
+.course-settings-dialog .settings-danger-solid:not(:disabled):hover {
+    background: #971b12;
+}
+
+.course-settings-dialog .settings-delete-confirmation {
+    margin-top: 16px;
+    padding: 16px;
+
+    border: 1px solid #e8c5c5;
+    border-radius: 9px;
+
+    background: #fff8f7;
+}
+
+.course-settings-dialog .settings-delete-confirmation strong {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.course-settings-dialog
+.settings-delete-confirmation .settings-actions {
+    margin-top: 16px;
+}
+
+
+/* Участники и приглашения */
+
+.course-settings-dialog .settings-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    margin-bottom: 12px;
+}
+
+.course-settings-dialog .settings-section-heading h3,
+.course-settings-dialog .settings-invitations h3 {
+    margin: 0;
+
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.course-settings-dialog .settings-count {
+    margin-left: 6px;
+
+    color: var(--color-text-secondary);
+
+    font-size: 14px;
+    font-weight: 400;
+}
+
+.course-settings-dialog .settings-list {
+    max-height: 230px;
+
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+
+    scrollbar-width: thin;
+    scrollbar-color: #c6d1c2 transparent;
+    scrollbar-gutter: stable;
+}
+
+.course-settings-dialog .settings-list-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+
+    padding: 12px 6px 12px 0;
+
+    border-bottom: 1px solid #edf0eb;
+}
+
+.course-settings-dialog .settings-list-row:last-child {
+    border-bottom: 0;
+}
+
+.course-settings-dialog .settings-list-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    flex: 1;
+    min-width: 0;
+
+    overflow-wrap: anywhere;
+}
+
+.course-settings-dialog .settings-list-info strong {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.course-settings-dialog .settings-muted {
+    color: var(--color-text-secondary);
+
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.course-settings-dialog .settings-owner-label {
+    color: var(--color-primary-hover);
+
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.course-settings-dialog .settings-empty {
+    margin: 10px 0;
+    padding: 20px;
+
+    border-radius: 8px;
+    background: #f7f8f6;
+
+    color: var(--color-text-secondary);
+
+    text-align: center;
+    font-size: 14px;
+}
+
+.course-settings-dialog .settings-invitations {
+    margin-top: 24px;
+    padding-top: 22px;
+
+    border-top: 1px solid var(--color-border);
+}
+
+.course-settings-dialog .settings-description {
+    margin: 8px 0 18px;
+
+    color: var(--color-text-secondary);
+
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.course-settings-dialog .invitation-create-form {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+.course-settings-dialog .invitation-create-form .form-field {
+    flex: 1;
+}
+
+.course-settings-dialog .settings-list-title {
+    margin: 24px 0 8px;
+
+    font-size: 14px;
+    font-weight: 600;
+}
+
+
+/* Созданный код */
+
+.course-settings-dialog .invitation-result {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    margin-top: 18px;
+    padding: 16px;
+
+    border: 1px solid #d3e3cd;
+    border-radius: 10px;
+
+    background: #f3f7f0;
+}
+
+.course-settings-dialog .invitation-result > strong {
+    color: var(--color-primary-hover);
+
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.course-settings-dialog .invitation-code-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.course-settings-dialog .invitation-code-row input {
+    flex: 1;
+
+    font-family: monospace;
+    font-size: 16px;
+    font-weight: 500;
+}
+
+.course-settings-dialog .invitation-code-row button {
+    flex-shrink: 0;
+}
+
+.course-settings-dialog .invitation-result p {
+    margin: 0;
+
+    color: var(--color-text-secondary);
+
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.course-settings-dialog #invitation-done {
+    align-self: flex-end;
+}
+
+
+/* Вступление в курс */
+
+.join-course-dialog {
+    width: min(460px, calc(100% - 32px));
+}
+
+.join-course-dialog .settings-header {
+    margin-bottom: 14px;
+}
+
+.my-courses-page #join-course {
+    font: inherit;
+    font-weight: 500;
+
+    cursor: pointer;
+}
+
+.my-courses-page #join-course svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+
+/* Ошибки и загрузка */
+
+.course-settings-dialog .settings-error {
+    margin: 12px 0 16px;
+
+    color: var(--color-error, #b42318);
+
+    font-size: 13px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.course-settings-dialog .settings-status {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+
+    margin: 12px 0 18px;
+
+    color: var(--color-text-secondary);
+
+    font-size: 13px;
+}
+
+.course-settings-dialog .settings-status::before {
+    content: "";
+
+    display: inline-block;
+    flex-shrink: 0;
+
+    width: 13px;
+    height: 13px;
+
+    border: 2px solid #dce7d8;
+    border-top-color: var(--color-primary);
+    border-radius: 50%;
+
+    animation: course-settings-spin .8s linear infinite;
+}
+
+@keyframes course-settings-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+
+/* Адаптация */
+
+@media (max-width: 600px) {
+    .course-settings-dialog {
+        padding: 20px;
+    }
+
+    .course-settings-dialog .settings-header h2 {
+        font-size: 21px;
+    }
+
+    .course-settings-dialog .settings-tabs {
+        gap: 16px;
+    }
+
+    .course-settings-dialog .settings-tab {
+        font-size: 14px;
+    }
+
+    .course-settings-dialog .invitation-create-form,
+    .course-settings-dialog .invitation-code-row {
+        flex-wrap: wrap;
+    }
+
+    .course-settings-dialog .invitation-create-form .form-field {
+        flex-basis: 100%;
+    }
+
+    .course-settings-dialog .settings-list {
+        max-height: 200px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .course-settings-dialog button {
+        transition: none;
+    }
+
+    .course-settings-dialog .settings-status::before {
+        animation: none;
+    }
+}
