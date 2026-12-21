@@ -265,11 +265,16 @@ def test_download_mime_types(client, make_user):
     r = client.get(f"/spaces/{sid}/documents/{doc_docx['id']}/download", headers=owner["headers"])
     assert r.headers["content-type"].startswith(mime_docx)
 
-def test_upload_keeps_file_when_refresh_fails_after_commit(
+def test_upload_succeeds_and_schedules_ingest_when_refresh_fails(
     client, make_user, monkeypatch
 ):
     u = make_user()
     sid = _create_space(client, u["headers"])
+
+    ingested = []
+    monkeypatch.setattr(
+        doc_routes, "ingest_document", lambda doc_id: ingested.append(doc_id)
+    )
 
     original_refresh = Session.refresh
 
@@ -280,17 +285,18 @@ def test_upload_keeps_file_when_refresh_fails_after_commit(
 
     with monkeypatch.context() as m:
         m.setattr(Session, "refresh", failing_refresh)
-        with pytest.raises(TypeError, match="refresh failed"):
-            _upload(client, u["headers"], sid, "lecture.txt", TXT_BYTES)
+        r = _upload(client, u["headers"], sid, "lecture.txt", TXT_BYTES)
+
+    assert r.status_code == 201, r.text
+    body = r.json()
+    assert body["status"] == "pending"
+    assert body["source_name"] == "lecture.txt"
+
+    assert len(ingested) == 1
+    assert ingested[0] == int(body["id"])
 
     with TestingSessionLocal() as db:
-        doc = db.scalar(
-            select(Document).where(
-                Document.space_id == sid,
-                Document.source_name == "lecture.txt",
-            )
-        )
+        doc = db.get(Document, int(body["id"]))
         assert doc is not None
         file_path = Path(doc.file_path)
-
     assert file_path.exists()
