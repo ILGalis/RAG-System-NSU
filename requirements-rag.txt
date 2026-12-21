@@ -9,3 +9,4 @@ PyMuPDF>=1.24,<2
 python-pptx>=1,<2
 lxml>=5,<7
 openpyxl>=3.1,<4
+Pillow>=10.3,<13

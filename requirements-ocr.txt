@@ -1,0 +1,3 @@
+# Optional CPU runtime for scanned documents. Install alongside requirements-rag.txt.
+paddlepaddle==3.3.1
+paddleocr==3.8.0
