@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
@@ -139,20 +140,31 @@ async def upload_document(
         source_name=safe_name,
         file_path=str(file_path),
         file_type=ext,
-        mime_type = mime,
+        mime_type=mime,
         file_size=len(content),
         status="pending",
+        created_at=datetime.now(UTC),
     )
     try:
         db.add(doc)
-        db.commit()
-        db.refresh(doc)
+        db.flush()
     except Exception:
+        db.rollback()
         file_path.unlink(missing_ok=True)
         raise
 
-    background_tasks.add_task(ingest_document, doc.id)
-    return DocumentResponse.model_validate(doc)
+    doc_id = doc.id
+    response = DocumentResponse.model_validate(doc)
+
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        file_path.unlink(missing_ok=True)
+        raise
+
+    background_tasks.add_task(ingest_document, doc_id)
+    return response
 
 
 @router.get(
